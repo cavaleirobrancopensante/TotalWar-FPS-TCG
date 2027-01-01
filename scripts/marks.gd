@@ -63,9 +63,21 @@ func _draw() -> void:
 			_hit.append([Rect2(p + Vector2(-12, -14), Vector2(w + 30, 28)), i, p])
 		return
 	var zoom := log(map.px / 1600.0) / log(2.0)        # 0 = the whole world on screen
-	if Campaign.running: _sites(zoom, taken)
+	if Campaign.running:
+		_targets()
+		_sites(zoom, taken)
 	if show_names: _names(zoom, taken)
 	if show_ship: _ship()
+
+func _targets() -> void:
+	for c in Campaign.caches:
+		if c.done: continue
+		var p := map.to_screen(Campaign.harbour(c.site))
+		for k in 2: draw_line(p + Vector2(-9, -9 + 18 * k), p + Vector2(9, 9 - 18 * k), Kit.WAX, 4.0, true)
+	for j in Campaign.jobs:
+		var at: int = j.from if j.k == "find" and Campaign.found.has(j.to) else j.to
+		var p := map.to_screen(Campaign.site_pos(at))
+		draw_arc(p, 19, 0, TAU, 40, Color("b98a3a"), 3.0, true)
 
 func _sites(zoom: float, taken: Array) -> void:
 	var view := Rect2(Vector2.ZERO, size).grow(30)
@@ -74,12 +86,13 @@ func _sites(zoom: float, taken: Array) -> void:
 		var s: Array = Campaign.sites[i]
 		var known: bool = Campaign.found.has(i)
 		var rank: int = s[3]
-		if i != selected and i != Campaign.home_site and (rank > 2.2 + zoom * 1.55 if known else (rank > 1.2 + zoom * 0.7 or rank > 5)): continue
+		var wanted: bool = Campaign.heard.has(i) or Campaign.jobs.any(func(j): return j.to == i or j.from == i)
+		if i != selected and not wanted and i != Campaign.home_site and (rank > 2.2 + zoom * 1.55 if known else (rank > 1.2 + zoom * 0.7 or rank > 5)): continue
 		var p := map.to_screen(Campaign.site_pos(i))
 		if not view.has_point(p): continue
 		var kind: String = Campaign.kinds[i] if known else ""
 		var r := Rect2(p - Vector2(9, 9), Vector2(18, 18))
-		if i != selected and i != Campaign.home_site and not _free_spot(r, taken): continue
+		if i != selected and not wanted and i != Campaign.home_site and not _free_spot(r, taken): continue
 		taken.append(r)
 		icon(self, p, kind, i == Campaign.home_site)
 		if i == selected: draw_arc(p, 15 + sin(_pulse * PI) * 1.5, 0, TAU, 40, Kit.WAX, 2.0, true)

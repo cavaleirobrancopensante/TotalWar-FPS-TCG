@@ -73,6 +73,17 @@ static func theme() -> Theme:
 	var grab := box(Color(FADED, 0.55), Color(0, 0, 0, 0), 0, Vector2(4, 4), 4)
 	for st in ["grabber", "grabber_highlight", "grabber_pressed"]: t.set_stylebox(st, "VScrollBar", grab)
 	t.set_stylebox("scroll", "VScrollBar", box(Color(PAPER2, 0.5), Color(0, 0, 0, 0), 0, Vector2(4, 4), 4))
+	for st in [["slider", Color(INK, 0.22)], ["grabber_area", SEA], ["grabber_area_highlight", SEA2]]:
+		var sl := box(st[1], Color(0, 0, 0, 0), 0, Vector2(0, 3), 3)
+		t.set_stylebox(st[0], "HSlider", sl)
+	var knob := GradientTexture2D.new()
+	knob.width = 20; knob.height = 20
+	knob.fill = GradientTexture2D.FILL_RADIAL
+	knob.fill_from = Vector2(0.5, 0.5); knob.fill_to = Vector2(1.0, 0.5)
+	knob.gradient = Gradient.new()
+	knob.gradient.offsets = PackedFloat32Array([0.0, 0.78, 0.92, 1.0])
+	knob.gradient.colors = PackedColorArray([WAX, WAX, INK, Color(INK, 0.0)])
+	for st in ["grabber", "grabber_highlight", "grabber_disabled"]: t.set_icon(st, "HSlider", knob)
 	t.set_stylebox("panel", "PopupMenu", box(PAPER, INK, 1, Vector2(8, 8), 3))
 	t.set_color("font_color", "PopupMenu", INK)
 	return t

@@ -93,6 +93,7 @@ func _credits() -> void:
 		Kit.label("Design: Salgarellius. Code and drawing: Salgarellius Catholic Games with the help of AI.", 19, null, Kit.INK, true),
 		Kit.label("Coastlines and lakes: GSHHG by Paul Wessel and Walter H. F. Smith, used under the GNU Lesser General Public License, version 3. Simplified and cut into tiles for this game.", 19, null, Kit.INK, true),
 		Kit.label("Relief, rivers, places and names: made with Natural Earth, public domain.", 19, null, Kit.INK, true),
+		Kit.label("Music and sounds: from Triumviwar and the sound library of Salgarellius. Music made with ElevenLabs and by the game's own composer; effects from Pixabay.", 19, null, Kit.INK, true),
 		Kit.label("Type: IM Fell by Igino Marini and Alegreya Sans by Huerta Tipográfica, SIL Open Font License.", 19, null, Kit.INK, true),
 		Kit.label("Made with Godot Engine.", 19, null, Kit.INK, true)])
 	_open(f)

@@ -36,6 +36,7 @@ func _swap(s: Control) -> void:
 
 func show_menu() -> void:
 	map.active = false
+	Sound.set_mood("menu")
 	marks.show_ship = false
 	marks.homelands_only = false
 	marks.show_names = true

@@ -181,19 +181,21 @@ Nothing has been tested for reuse yet. These are the places to look first.
 - In large battles, regiments think as blocks rather than man by man. Move heavy code to C++ only if measurements show it is needed.
 - All campaign state lives in one saved world. Every play style reads from it and writes its result back.
 
-## 14. Build order (proposed)
+## 14. Build order (agreed 1 January 2027)
 
-Each step must be playable, and fun by itself, before the next begins.
+One step at a time, each published when it is done. Single-player.
 
-1. **Ship builder and sailing:** a 2D grid, hull, masts, wind, drag and the five numbers. One deck to begin with.
-2. **Sea duel with cards:** rooms and officers supply the deck.
-3. **World map:** exploration, the clock, starting nations, a handful of events. *First version done in 0.1, ahead of steps 1 and 2 at the owner's request.*
-4. **Character creation and sheet.**
-5. **Going ashore:** walk the ship in 3D, land, build an outpost, survive waves.
-6. **Settlements and field battles.**
-7. **More nations, technology, steam, caves.**
+1. **Shipyard.** *Done in 0.2.*
+2. **Reasons to sail:** trade, work, rumours. *Done in 0.2.*
+3. **Sea battles with cards:** the deck comes from the ship's rooms and officers.
+4. **The captain:** life story, skills, virtues and vices, opinions.
+5. **A living world:** swarms spread, machines wake, heirs trade and make war.
+6. **Going ashore:** first person, outposts, waves.
+7. **Settlements.**
+8. **Field battles.**
+9. **Steam, caves and land-ships.**
 
-**Test for step 1:** is it fun to change the ship, sail her, and feel the difference? If not, change the idea before building further.
+After step 3 there is a complete small game. Let friends play it before starting step 6.
 
 ## 15. Main risks
 
@@ -204,7 +206,7 @@ Each step must be playable, and fun by itself, before the next begins.
 ## 16. Open questions
 
 1. In normal mode, can you continue as your heir, with marriage and children? Proposed: yes, but added later.
-2. Single-player only, or co-op? This must be settled before first-person code is written, because adding it late is hard.
+2. *Settled: single-player.*
 3. Are card negotiations wanted in the first version, or only sea duels?
 4. Are the twelve starting nations in 0.1 the right ones? (Ireland, Portugal, Venice, Iceland, Denmark, Malta, Bahia, Newfoundland, Zanzibar, Cochin, Manila, Nagasaki)
 5. What happened to the Brood and the Clockwork over the last 100 years?

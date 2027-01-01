@@ -94,5 +94,100 @@ func _ready() -> void:
 		m.zoom_by(pow(1.28, dir), at)
 		for i in 90: m._process(1.0 / 60.0)
 		ok(m.to_world(at).distance_to(spot) < 2e-5, "zoom keeps its place")
+	# ships
+	for p: ShipPlan in ShipPlan.presets(): ok(p.problems()[0].is_empty(), "ready-made ship is sound: " + p.name)
+	var q: ShipPlan = ShipPlan.presets()[1]
+	var was_best: float = q.stats().best
+	ok(JSON.stringify(ShipPlan.from_dict(JSON.parse_string(JSON.stringify(q.to_dict()))).to_dict()) == JSON.stringify(q.to_dict()), "a plan survives saving")
+	for x in range(18, 24): q.grow_to(x, 0)
+	ok(q.stats().best < was_best and q.stats().stand > 32.0, "wider is slower and steadier")
+	var tall: ShipPlan = ShipPlan.presets()[0]
+	for i in tall.items:
+		if i.t == "ballast": i.t = "pump"
+	tall.touch()
+	ok(tall.stats().stand < ShipPlan.presets()[0].stats().stand - 3.0, "ballast steadies her")
+	var ring: ShipPlan = ShipPlan.presets()[0]
+	ok(ring.speed(16, 50) > ShipPlan.presets()[1].speed(16, 50) * 1.5, "gaffs sail closer to the wind")
+	# a save from version 0.1 has no plan
+	C.begin({"homeland": 0, "captain": "T", "ship": "S", "seed": 11, "difficulty": 1, "ironman": false})
+	d = C.saves()[0]
+	for k in ["plan", "cargo", "glut", "jobs", "jobs_taken", "heard", "caches", "yard", "week_left"]: d.erase(k)
+	d.hull_max = 100.0; d.hull = 50.0
+	C.load_save(d)
+	ok(C.plan.name == "Brig" and absf(C.hull / C.hull_max - 0.5) < 0.01, "old saves get a brig")
+	# the yard
+	C.gold = 2000
+	var r: Dictionary = ShipPlan.presets()[2].refit_cost(C.plan)
+	C.refit(ShipPlan.presets()[2], r.gold, r.days)
+	var t1 := C.hours
+	for i in 4000:
+		if C.week_left <= 0.0: break
+		C.pending = {}
+		C._process(1.0 / 60.0)
+	ok(C.plan.name == "Merchantman" and absf((C.hours - t1) / 24.0 - r.days) < 0.1, "the yard takes its days")
+	print("merchantman refit ", r)
+	# trade: run a cargo between the two best-matched friendly harbours within reach, and count the profit
+	for i in C.sites.size(): C.found[i] = 0.0
+	var best_run := [0, "", 0, 0, 0.0]
+	for i in C.sites.size():
+		if not C.friendly(i) or not C.has_harbour(i) or Geo.km(C.site_pos(i), C.pos) > 2500: continue
+		var pi := Trade.profile(i)
+		for j in C.sites.size():
+			if i == j or not C.friendly(j) or not C.has_harbour(j) or Geo.km(C.site_pos(i), C.site_pos(j)) > 1500: continue
+			var pj := Trade.profile(j)
+			for g in pi.makes:
+				var gain := Trade.sell_price(j, g, pj) - Trade.buy_price(i, g, pi)
+				if gain > best_run[0]: best_run = [gain, g, i, j, Geo.km(C.site_pos(i), C.site_pos(j))]
+	C.gold = 300
+	C.cargo = {}
+	var g0 := C.gold
+	C.trade(best_run[2], best_run[1], 48)
+	var carried: int = C.cargo.get(best_run[1], 0)
+	C.trade(best_run[3], best_run[1], -carried)
+	print("best run ", best_run[1], " ", C.sites[best_run[2]][0], " to ", C.sites[best_run[3]][0], " ", int(best_run[4]), " km, ", carried, " t, profit ", C.gold - g0)
+	ok(C.gold > g0, "trade can pay")
+	C.gold = 500
+	C.trade(best_run[2], best_run[1], 20); C.trade(best_run[2], best_run[1], -20)
+	ok(C.gold < 500, "no profit from standing still")
+	# work
+	C.found = {C.home_site: 0.0}
+	C.jobs = []
+	var jl := Trade.jobs(C.home_site)
+	ok(jl.size() == 3, "three pieces of work")
+	for j in jl: print("  ", Trade.describe(j), " ", j.gold, " crowns, ", j.days, " days")
+	var fj: Dictionary = {"id": "x", "k": "find", "from": C.home_site, "to": C.site_index("Lisbon"), "good": "Iron", "tons": 5, "gold": 100, "days": 90}
+	C.take_job(fj)
+	C.found[C.site_index("Lisbon")] = 0.0
+	var gb := C.gold
+	C._settle_jobs(C.home_site)
+	ok(C.gold == gb + 100 and C.jobs.is_empty(), "news is paid for")
+	for i in 40: C.hear_news(C.home_site)
+	print("heard ", C.heard.size(), " caches ", C.caches.size())
+	C.save()
+	d = C.saves()[0]
+	var nc := C.caches.size()
+	C.load_save(d)
+	ok(C.caches.size() == nc and C.heard.size() > 0, "rumours survive saving")
+	C.delete_save(C.id)
+	C.running = false
+	# the sea trial: every ready-made ship can get round the buoys with a simple helmsman
+	for p: ShipPlan in ShipPlan.presets():
+		var tr := SeaTrial.new()
+		tr.plan = p
+		tr.size = Vector2(1600, 900)
+		add_child(tr)
+		tr.set_process(false)
+		var n := 0
+		while tr._next < 4 and n < 40000:
+			n += 1
+			var want: float = (tr._buoys[tr._next] - tr.pos).angle()
+			var wd := tr.wind.angle() + PI
+			if absf(angle_difference(want, wd)) < deg_to_rad(72 if p.name != "Cutter" else 50): want = wd + deg_to_rad(74 if p.name != "Cutter" else 52) * (1.0 if int(n / 4200) % 2 == 0 else -1.0)
+			tr.rudder = clampf(angle_difference(tr.heading, want) * 2.5, -1.0, 1.0)
+			tr.step(1.0 / 15.0)
+			tr._race(1.0 / 15.0)
+		print("trial ", p.name, " ", SeaTrial._mmss(tr._clock), " buoys ", tr._next)
+		ok(tr._next == 4, "round the buoys: " + p.name)
+		tr.queue_free()
 	print("PASSED" if bad == 0 else "%d PROBLEMS" % bad)
 	get_tree().quit(bad)
