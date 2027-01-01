@@ -12,6 +12,8 @@ var _place_box: VBoxContainer
 var _toasts: VBoxContainer
 var _book: Control               # an open book: ship, captain, charts or log
 var _book_name := ""
+var _book_make: Callable
+var _heard_now := ""
 var _tabs := {}
 var _modal: Control
 var _where: Label
@@ -19,6 +21,7 @@ var _hint: Label
 var _sel := -1
 var _last_port := -2
 var _rose_info: Label
+var _yard_open := false
 
 func _ready() -> void:
 	_top()
@@ -61,7 +64,7 @@ func _top() -> void:
 	v.add_child(_stats.ship)
 	var g := Kit.row(20)
 	v.add_child(g)
-	for k in [["crew", "Crew", "Men and women aboard. Below five, the ship cannot be worked."], ["food", "Food", "How many days the stores will last. Half is eaten in harbour."], ["hull", "Hull", "Damage slows the ship. At nothing, she sinks. A week in harbour repairs her."], ["gold", "Crowns", "Imperial coin. Chart new waters and sell the charts at home to earn more."]]:
+	for k in [["crew", "Crew", "Men and women aboard. Below five, the ship cannot be worked."], ["food", "Food", "How many days the stores will last. Half is eaten in harbour."], ["hull", "Hull", "Damage slows the ship. At nothing, she sinks. A week in harbour repairs her."], ["cargo", "Cargo", "Goods in the hold. Build more cargo bays to carry more."], ["gold", "Crowns", "Imperial coin. Trade, take on work, or sell your charts at home to earn more."]]:
 		var c := Kit.col(-3)
 		var n := Kit.label("", 23, Kit.bold)
 		_stats[k[0]] = n
@@ -130,7 +133,7 @@ func _bottom() -> void:
 	r.grow_vertical = GROW_DIRECTION_BEGIN
 	r.offset_bottom = -20
 	add_child(r)
-	for t in [["Ship", _ship_book], ["Captain", _captain_book], ["Charts", _chart_book], ["Log", _log_book]]:
+	for t in [["Ship", _ship_book], ["Captain", _captain_book], ["Orders", _orders_book], ["Charts", _chart_book], ["Log", _log_book]]:
 		var b := Kit.button(t[0], func(): _toggle_book(t[0], t[1]))
 		b.toggle_mode = true
 		b.focus_mode = FOCUS_NONE
@@ -175,6 +178,7 @@ func _to_ship() -> void:
 
 func _refresh() -> void:
 	if not Campaign.running: return
+	_mood()
 	_stats.ship.text = Campaign.ship_name
 	_stats.crew.text = str(Campaign.crew)
 	_colour(_stats.crew, Campaign.crew < 9)
@@ -184,10 +188,12 @@ func _refresh() -> void:
 	_stats.hull.text = "%d / %d" % [roundi(Campaign.hull), roundi(Campaign.hull_max)]
 	_colour(_stats.hull, Campaign.hull < 35)
 	_stats.gold.text = str(Campaign.gold)
+	_stats.cargo.text = "%d / %d t" % [Campaign.cargo_tons(), Campaign.plan.stats(Campaign.load_tons()).cargo]
 	_date.text = "%s   %s" % [Campaign.date_text(), Campaign.clock_text()]
 	for i in 4: _speeds[i].set_pressed_no_signal(Campaign.speed == i)
 	var port := Campaign.in_port()
 	_week.visible = port >= 0
+	_week.text = "Pass the week" if Campaign.week_left <= 0.0 else "%d days left" % ceili(Campaign.week_left / 24.0)
 	_week.disabled = Campaign.week_left > 0.0
 	var w := Campaign.wind(Campaign.pos)
 	_rose_info.text = "Wind %d knots\n%s" % [roundi(w.length()), "Making %.1f knots" % Campaign.knots if not Campaign.path.is_empty() else "In harbour" if port >= 0 else "At anchor"]
@@ -196,6 +202,8 @@ func _refresh() -> void:
 		if port >= 0: _select(port)
 		elif _sel >= 0: _select(_sel)
 	elif _place.visible and port == _sel: _fill_place()
+	if _book_make.is_valid() and _book_name in ["Market", "Work and news"]:
+		if port < 0: _close_book()
 
 func _colour(l: Label, bad: bool) -> void: l.add_theme_color_override("font_color", Kit.WAX if bad else Kit.INK)
 
@@ -275,7 +283,7 @@ func _fill_place() -> void:
 		v.add_child(Kit.label("Your home port" if i == Campaign.home_site else Campaign.KINDS[k][0], 22, Kit.ital, Kit.WAX if k in ["brood", "clockwork"] else Kit.SEA))
 		v.add_child(Kit.label(Campaign.KINDS[k][1], 19, null, Kit.INK, true))
 	else:
-		v.add_child(Kit.label("On the old charts only", 22, Kit.ital, Kit.FADED))
+		v.add_child(Kit.label("On the old charts only" if not Campaign.heard.has(i) else "They say: " + Campaign.KINDS[Campaign.heard[i]][0].to_lower(), 22, Kit.ital, Kit.FADED if not Campaign.heard.has(i) else Color("8a6420")))
 		v.add_child(Kit.label("An imperial city, a hundred years ago. Nobody can tell you what is there now." if s[3] <= 3 else "A name on an old chart. Nobody can tell you what is there now.", 19, null, Kit.INK, true))
 	if not here:
 		v.add_child(Kit.fact("Distance", Kit.thousands(Geo.km(Campaign.pos, Campaign.site_pos(i))) + " km"))
@@ -289,10 +297,19 @@ func _fill_place() -> void:
 			var b := Kit.button("Sell your charts for %d crowns" % val if val > 0 else "No new charts to sell", Campaign.sell_charts, val > 0)
 			b.disabled = val <= 0
 			v.add_child(b)
-		var f := Kit.button("Five days of food, %d crowns" % Campaign.store_price(i), Campaign.buy_stores.bind(i))
-		f.disabled = Campaign.gold < Campaign.store_price(i)
-		var h := Kit.button("Hire a hand, 10 crowns", Campaign.hire.bind(i))
-		h.disabled = Campaign.gold < 10
+		var full: bool = Campaign.food >= Campaign.plan.stats(Campaign.load_tons()).food
+		var f := Kit.button("Five days of food, %d crowns" % Campaign.store_price(i) if not full else "The stores are full", Campaign.buy_stores.bind(i))
+		f.disabled = Campaign.gold < Campaign.store_price(i) or full
+		var room: bool = Campaign.crew < Campaign.plan.stats(Campaign.load_tons()).bunks
+		var h := Kit.button("Hire a hand, 10 crowns" if room else "No hammocks left", Campaign.hire.bind(i))
+		h.disabled = Campaign.gold < 10 or not room
+		var go := Kit.row(6)
+		var busy: bool = Campaign.week_left > 0.0
+		for b in [Kit.button("Market", func(): _toggle_book("Market", _market_book), true), Kit.button("Work", func(): _heard_now = ""; _toggle_book("Work and news", _work_book), true), Kit.button("Shipyard", _shipyard, true)]:
+			b.disabled = busy or (b.text == "Shipyard" and not Campaign.has_yard(i))
+			if b.disabled and not busy: b.tooltip_text = "There is no shipyard here. Larger towns have one."
+			go.add_child(Kit.grow(b))
+		v.add_child(go)
 		Kit.put(v, [f, h])
 	elif k == "ruin":
 		var b := Kit.button("Already searched" if Campaign.searched.has(i) else "Send men ashore", Campaign.search_ruin.bind(i), true)
@@ -313,17 +330,21 @@ func _close_book() -> void:
 	_book_name = ""
 	for t in _tabs:
 		if t != "winds": _tabs[t].set_pressed_no_signal(false)
+	_book_make = Callable()
 
 func _open_book(n: String, make: Callable) -> void:
 	_close_book()
 	_book_name = n
-	_tabs[n].set_pressed_no_signal(true)
+	_book_make = make
+	if _tabs.has(n): _tabs[n].set_pressed_no_signal(true)
+	Sound.play("open")
 	var f := Frame.new()
-	f.custom_minimum_size = Vector2(620, 0)
+	f.custom_minimum_size = Vector2(820 if n == "Market" else 680, 0)
 	f.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
 	f.grow_horizontal = GROW_DIRECTION_BOTH
 	f.grow_vertical = GROW_DIRECTION_BEGIN
 	f.offset_bottom = -82
+	if n == "Market": f.offset_left = -60; f.offset_right = -60
 	var v := Kit.col(8)
 	f.add_child(v)
 	var head := Kit.row(8)
@@ -337,18 +358,126 @@ func _open_book(n: String, make: Callable) -> void:
 
 func _ship_book(v: VBoxContainer) -> void:
 	var w := Campaign.wind(Campaign.pos)
-	Kit.put(v, [Kit.label("The %s, a two-masted brig" % Campaign.ship_name, 22, Kit.ital, Kit.SEA),
+	var st: Dictionary = Campaign.plan.stats(Campaign.load_tons())
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(0, 190)
+	pic.draw.connect(func():
+		var k := minf(pic.size.x / 42.0, 15.0)
+		var mid := (Campaign.plan.first_col() + Campaign.plan.last_col() + 1) * 0.5
+		ShipArt.at(Vector2(pic.size.x * 0.5 - mid * k, 95 - 6.5 * k), k)
+		ShipArt.hull(pic, Campaign.plan, 0, k)
+		ShipArt.deck_items(pic, Campaign.plan, 0)
+		ShipArt.sails(pic, Campaign.plan, 0.25, 1.0, 0.92))
+	v.add_child(pic)
+	Kit.put(v, [Kit.label("The %s" % Campaign.ship_name, 22, Kit.ital, Kit.SEA),
 		Kit.fact("Hull", "%d of %d" % [roundi(Campaign.hull), roundi(Campaign.hull_max)]),
 		Kit.fact("Best speed in this wind", "%.1f knots" % Campaign.sailing_speed(w.angle() + 0.7, w)),
 		Kit.fact("Against this wind", "%.1f knots" % Campaign.sailing_speed(w.angle() + PI, w)),
-		Kit.fact("Crew", str(Campaign.crew)),
+		Kit.fact("Crew", "%d, with %d hammocks. She needs %d to sail." % [Campaign.crew, st.bunks, st.hands]),
+		Kit.fact("Guns", str(st.barrels)), Kit.fact("Full sail up to", "%d knots of wind" % int(st.stand)),
 		Kit.fact("Food", "%d days" % int(Campaign.food / maxf(1, Campaign.crew))),
-		Kit.fact("Lookouts chart", "%d km on each side" % (120 if Campaign.known.has("charts") else 85)),
+		Kit.fact("Lookouts chart", "%d km on each side" % int(Campaign.sight())),
 		HSeparator.new(), Kit.label("Discoveries", 24, Kit.caps)])
 	if Campaign.known.has("boiler"): v.add_child(Kit.label("The boiler. Your shipwrights have the drawings, and nowhere yet to build it.", 19, null, Kit.INK, true))
 	if Campaign.known.has("charts"): v.add_child(Kit.label("The surveyor's methods. Your lookouts chart further.", 19, null, Kit.INK, true))
 	if Campaign.known.is_empty(): v.add_child(Kit.label("None yet. They come from people and places you meet, not from a list.", 19, null, Kit.FADED, true))
-	v.add_child(Kit.label("The shipyard, where you will build her room by room, comes in the next version.", 18, null, Kit.FADED, true))
+	v.add_child(Kit.label("Rebuild her in the shipyard of any large friendly town.", 18, null, Kit.FADED, true))
+
+func _mood() -> void:
+	if _modal and _modal.has_meta("over"): return
+	if _yard_open: return
+	var p := Campaign.in_port()
+	if p >= 0: Sound.set_mood("port" if Campaign.friendly(p) else "danger")
+	elif not Campaign.path.is_empty(): Sound.set_mood("sea")
+	elif Sound.mood in ["menu", "yard"]: Sound.set_mood("sea")
+
+func _shipyard() -> void:
+	_close_book()
+	_yard_open = true
+	Sound.set_mood("yard")
+	var y := Shipyard.new()
+	y.at_site = Campaign.in_port()
+	y.set_anchors_preset(PRESET_FULL_RECT)
+	y.closed.connect(func(): y.queue_free(); _yard_open = false; _refresh(); _fill_place())
+	add_child(y)
+
+func _reopen() -> void:
+	if _book_make.is_valid(): _open_book(_book_name, _book_make)
+
+func _market_book(v: VBoxContainer) -> void:
+	var i := Campaign.in_port()
+	if i < 0: return
+	var p := Trade.profile(i)
+	var s: Dictionary = Campaign.plan.stats(Campaign.load_tons())
+	v.add_child(Kit.label("%s makes %s and %s. It wants %s and %s." % [Campaign.sites[i][0], p.makes[0].to_lower(), p.makes[1].to_lower(), p.wants[0].to_lower(), p.wants[1].to_lower()], 20, Kit.ital, Kit.SEA, true))
+	v.add_child(Kit.label("You hold %d crowns. The hold carries %d of %d tonnes." % [Campaign.gold, Campaign.cargo_tons(), s.cargo], 19, Kit.bold))
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 5)
+	for h in ["Goods, by the tonne", "Aboard", "They ask", "", "They pay", ""]: g.add_child(Kit.label(h, 17, null, Kit.FADED))
+	for good in Trade.GOODS:
+		var have: int = Campaign.cargo.get(good, 0)
+		var n := Kit.label(good, 20, Kit.bold, Kit.SEA if good in p.makes else Kit.WAX if good in p.wants else Kit.INK)
+		n.custom_minimum_size.x = 170
+		var sells: bool = good in p.sells
+		var bb := Kit.row(4)
+		var sb := Kit.row(4)
+		for q in [1, 10]:
+			var b := Kit.button("Buy %d" % q, func(): Campaign.trade(i, good, q); _reopen())
+			b.disabled = not sells or Campaign.gold < Trade.buy_price(i, good, p) or Campaign.cargo_tons() >= s.cargo
+			b.visible = sells
+			bb.add_child(b)
+			var c := Kit.button("Sell %d" % q if q == 1 else "Sell all", func(): Campaign.trade(i, good, -q if q == 1 else -have); _reopen())
+			c.disabled = have < 1
+			sb.add_child(c)
+		bb.custom_minimum_size.x = 168
+		for c in [n, Kit.label(str(have) if have else "", 20, Kit.bold), Kit.label(str(Trade.buy_price(i, good, p)) if sells else "", 20), bb, Kit.label(str(Trade.sell_price(i, good, p)), 20), sb]: g.add_child(c)
+	v.add_child(g)
+	v.add_child(Kit.label("Green is made here and cheap. Red is wanted here and dear. The more you trade, the more the price moves against you.", 17, null, Kit.FADED, true))
+
+func _work_book(v: VBoxContainer) -> void:
+	var i := Campaign.in_port()
+	if i < 0: return
+	var list := Trade.jobs(i)
+	for j in list:
+		var r := Kit.row(12)
+		var c := Kit.col(0)
+		Kit.put(c, [Kit.label(Trade.describe(j), 20, Kit.bold, Kit.INK, true), Kit.label("%s km away.  %d crowns, within %d days." % [Kit.thousands(Geo.km(Campaign.site_pos(i), Campaign.site_pos(j.to))), j.gold, j.days], 18, null, Kit.FADED)])
+		var b := Kit.button("Take it", func():
+			var no := Campaign.take_job(j)
+			if no != "": _toast(no, "warn")
+			else: Sound.play("stamp")
+			_reopen(), true)
+		b.size_flags_vertical = SIZE_SHRINK_CENTER
+		Kit.put(r, [Kit.grow(c), b])
+		v.add_child(r)
+	if list.is_empty(): v.add_child(Kit.label("Nobody has work for you. Ask again in a week or two.", 20, null, Kit.FADED))
+	v.add_child(HSeparator.new())
+	v.add_child(Kit.label("The tavern", 26, Kit.caps))
+	if _heard_now != "": v.add_child(Kit.label(_heard_now, 20, Kit.ital, Kit.INK, true))
+	var d := Kit.button("Buy drinks and listen, 5 crowns", func(): _heard_now = Campaign.hear_news(i); _reopen())
+	d.disabled = Campaign.gold < 5
+	v.add_child(d)
+
+func _orders_book(v: VBoxContainer) -> void:
+	v.add_child(Kit.label("Promises you have made", 24, Kit.caps))
+	for j in Campaign.jobs:
+		var at: int = j.from if j.k == "find" and Campaign.found.has(j.to) else j.to
+		var r := Kit.row(12)
+		var c := Kit.col(0)
+		Kit.put(c, [Kit.label(Trade.describe(j) if at == j.to else "Go back to %s and tell them about %s." % [Campaign.sites[j.from][0], Campaign.sites[j.to][0]], 20, Kit.bold, Kit.INK, true), Kit.label("%d crowns, %d days left" % [j.gold, maxi(0, int((j.due - Campaign.hours) / 24.0))], 18, null, Kit.FADED)])
+		Kit.put(r, [Kit.grow(c), Kit.button("Show", func(): _close_book(); _select(at); main.map.fly_to(Campaign.site_pos(at), 1400.0))])
+		v.add_child(r)
+	if Campaign.jobs.is_empty(): v.add_child(Kit.label("None. Friendly harbours have work to offer.", 20, null, Kit.FADED))
+	var open := Campaign.caches.filter(func(c): return not c.done)
+	if open.size() > 0:
+		v.add_child(HSeparator.new())
+		v.add_child(Kit.label("Places people have told you about", 24, Kit.caps))
+		for c in open:
+			var r := Kit.row(12)
+			Kit.put(r, [Kit.grow(Kit.label("A pay ship aground near %s" % Campaign.sites[c.site][0], 20, Kit.bold, Kit.INK, true)), Kit.button("Show", func(): _close_book(); _select(c.site); main.map.fly_to(Campaign.harbour(c.site), 1400.0))])
+			v.add_child(r)
 
 func _captain_book(v: VBoxContainer) -> void:
 	Kit.put(v, [Kit.label("%s of %s" % [Campaign.captain, Homelands.LIST[Campaign.homeland].name], 24, Kit.ital, Kit.SEA),
@@ -412,8 +541,10 @@ func _dialog(width := 680.0) -> VBoxContainer:
 func _shut() -> void:
 	if _modal: _modal.queue_free()
 	_modal = null
+	_mood()
 
 func _event(e: Dictionary) -> void:
+	Sound.play("alert")
 	var v := _dialog()
 	Kit.put(v, [Kit.label(e.title, 38, Kit.caps), Kit.label(e.text, 21, null, Kit.INK, true), HSeparator.new(), Kit.label("Who goes?", 20, Kit.ital, Kit.FADED)])
 	var chosen := [0]
@@ -428,7 +559,7 @@ func _event(e: Dictionary) -> void:
 		Kit.clear(opts)
 		for oi in e.options.size():
 			var o: Array = e.options[oi]
-			var odds := Campaign.odds(o, chosen[0])
+			var odds := Campaign.odds(o, chosen[0], e.style)
 			var b := Kit.button("", func(): _outcome(e, Campaign.resolve(e, oi, chosen[0])))
 			b.custom_minimum_size.y = 48
 			var br := Kit.row(8)
@@ -468,6 +599,8 @@ func _outcome(e: Dictionary, res: Dictionary) -> void:
 func _ended(text: String, final: bool) -> void:
 	var v := _dialog(640)
 	_modal.set_meta("over", true)
+	Sound.set_mood("lost")
+	Sound.play("toll")
 	Kit.put(v, [Kit.label("Lost at sea" if final else "Washed ashore", 42, Kit.caps, Kit.WAX), Kit.label(text, 22, null, Kit.INK, true)])
 	if final:
 		v.add_child(HSeparator.new())
@@ -494,6 +627,7 @@ func _pause() -> void:
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo or not Campaign.running: return
+	if _yard_open: return
 	if e.keycode == KEY_ESCAPE:
 		if _modal:
 			if Campaign.pending.is_empty() and not _modal.has_meta("over"): _shut()
@@ -501,7 +635,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		else: _pause()
 		get_viewport().set_input_as_handled()
 		return
-	if _modal: return
+	if _modal or _yard_open: return
 	match e.keycode:
 		KEY_SPACE: Campaign.set_speed(0 if Campaign.speed > 0 else 2)
 		KEY_1: Campaign.set_speed(1)

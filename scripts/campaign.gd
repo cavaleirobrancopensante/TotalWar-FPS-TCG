@@ -55,6 +55,14 @@ var kinds := PackedStringArray()
 var charted := 0.0                   # square kilometres
 var unsold := 0.0                    # charts not yet delivered home
 var journal: Array = []
+var plan: ShipPlan = ShipPlan.presets()[1]
+var cargo := {}                      # good -> tonnes
+var glut := {}                       # "site good" -> how far our own trading has moved the price
+var jobs: Array = []                 # work we have taken on
+var jobs_taken := {}
+var heard := {}                      # site -> what people say is there
+var caches: Array = []               # {site, gold, done}
+var _yard := ""
 var speed := 0
 var week_left := 0.0
 var pending := {}
@@ -104,7 +112,10 @@ func begin(opts: Dictionary) -> void:
 	_next_day = hours + 24.0
 	pos = harbour(home_site)
 	path = PackedVector2Array(); target = -1; heading = 0.0; knots = 0.0
-	crew = h.crew; food = float(h.food * h.crew); gold = h.gold; hull_max = h.hull; hull = hull_max
+	plan = ShipPlan.presets()[1]
+	cargo = {}; glut = {}; jobs = []; jobs_taken = {}; heard = {}; caches = []; _yard = ""
+	crew = h.crew; gold = h.gold; hull_max = plan.stats().strength; hull = hull_max * minf(1.0, h.hull / 100.0)
+	food = minf(h.food * h.crew, plan.stats().food)
 	known = {}; found = {}; searched = {}; journal = []; charted = 0.0; unsold = 0.0; week_left = 0.0; pending = {}; _warned = 0
 	officers = []
 	var names := Homelands.MATES.duplicate()
@@ -190,14 +201,22 @@ func wind(w: Vector2) -> Vector2:
 		ew = -9.0; eq = 5.0
 	var d := hours / 24.0
 	var g := Vector2(sin(w.x * 41.0 + d * 0.9 + seed_ % 97) + sin(w.y * 57.0 - d * 0.53), cos(w.y * 47.0 + d * 0.71) + sin(w.x * 63.0 - d * 0.37 + seed_ % 31))
-	return Vector2(ew, eq if not south else -eq) + g * 3.4
+	return (Vector2(ew, eq if not south else -eq) + g * 3.4) * 1.2
 
-## How fast she goes with the wind at this angle (0 dead ahead .. PI right behind), for a square-rigged hull.
+## How fast she goes with the wind at this angle on this course, by the plan she was built to.
 func sailing_speed(course: float, wnd: Vector2) -> float:
-	var off := PI - absf(angle_difference(course, wnd.angle()))        # angle between bow and where the wind comes from
-	var eff := lerpf(0.16, 1.0, smoothstep(0.45, 1.9, off)) * (1.0 - 0.14 * smoothstep(2.6, PI, off))
-	var k := clampf(wnd.length() / 16.0, 0.0, 1.35)
-	return maxf(2.4, 9.4 * eff * pow(k, 0.75)) * (0.6 + 0.4 * hull / hull_max)
+	var off := 180.0 - rad_to_deg(absf(angle_difference(course, wnd.angle())))
+	var hands := clampf(float(crew) / plan.stats(load_tons()).hands, 0.3, 1.0)
+	return maxf(2.8, plan.speed(wnd.length(), off, load_tons()) * hands) * (0.65 + 0.35 * hull / hull_max)
+
+func cargo_tons() -> int:
+	var t := 0
+	for g in cargo: t += cargo[g]
+	for j in jobs:
+		if j.k == "goods": t += j.tons
+	return t
+
+func load_tons() -> float: return cargo_tons() + food * 0.0025 + crew * 0.1
 
 func in_port() -> int:
 	if not path.is_empty(): return -1
@@ -253,9 +272,11 @@ func _process(dt: float) -> void:
 		var h := minf(week_left, dt * 120.0)
 		week_left -= h
 		hull = minf(hull_max, hull + h * 0.15)
+		var yard_done := _yard != "" and week_left <= 0.0
 		_pass(h, true)
 		if week_left <= 0.0 and running:
-			note("A week passes in %s." % sites[maxi(0, in_port())][0], "plain")
+			note(_yard if yard_done else "A week passes in %s." % sites[maxi(0, in_port())][0], "plain")
+			if yard_done: _yard = ""; Sound.play("bell")
 			save()
 		changed.emit()
 	elif speed > 0 and not path.is_empty():
@@ -282,18 +303,27 @@ func _sail(h: float) -> void:
 		_since_survey += knots * 1.852 * used
 		if _since_survey > 18.0:
 			_since_survey = 0.0
-			_look_around(120.0 if known.has("charts") else 85.0)
+			_look_around(sight())
 		_pass(used, false)
 		h -= step
 	if path.is_empty():
 		pos.x = fposmod(pos.x, 1.0)
 		knots = 0.0
 		speed = 0
-		_look_around(85.0)
+		_look_around(sight())
 		var p := in_port()
-		if p >= 0: note("The %s drops anchor off %s." % [ship_name, sites[p][0]], "plain")
+		if p >= 0:
+			note("The %s drops anchor off %s." % [ship_name, sites[p][0]], "plain")
+			Sound.play("bell")
+			_settle_jobs(p)
 		save()
 		arrived.emit()
+		for k in caches.size():
+			if not caches[k].done and Geo.km(pos, harbour(caches[k].site)) < 25.0 and pending.is_empty():
+				search_cache(k)
+				break
+
+func sight() -> float: return 85.0 + (35.0 if known.has("charts") else 0.0) + (25.0 if plan.count("charts") > 0 else 0.0)
 
 func _look_around(km: float, quiet := false) -> void:
 	var got := map.survey(pos, km)
@@ -314,8 +344,9 @@ func _look_around(km: float, quiet := false) -> void:
 
 func _pass(h: float, port: bool) -> void:
 	hours += h
-	food -= crew * h / 24.0 * [0.8, 1.0, 1.2][difficulty] * (0.5 if port else 1.0)
-	for o in officers: o.hurt = maxf(0.0, o.hurt - h)
+	food -= crew * h / 24.0 * [0.8, 1.0, 1.2][difficulty] * (0.5 if port else 1.0) * (0.9 if plan.count("galley") > 0 else 1.0)
+	for o in officers: o.hurt = maxf(0.0, o.hurt - h * (2.0 if plan.count("cabin") > 0 else 1.0))
+	if plan.count("workshop") > 0 and not port: hull = minf(hull_max, hull + h * 0.08)
 	if food <= 0.0:
 		food = 0.0
 		if _warned < 3: _warned = 3; note("The stores are empty. Men will start to die.", "warn")
@@ -324,6 +355,13 @@ func _pass(h: float, port: bool) -> void:
 	elif food > crew * 20: _warned = 0
 	while hours >= _next_day and running:
 		_next_day += 24.0
+		for g in glut.keys():
+			glut[g] *= 0.975
+			if absf(glut[g]) < 0.01: glut.erase(g)
+		for j in jobs.duplicate():
+			if hours > j.due:
+				jobs.erase(j)
+				note("Too late: %s" % Trade.describe(j), "warn")
 		if food <= 0.0 and not port:
 			crew -= 1
 			if crew < 5: _lost("The last of the food went overboard with the men who fought for it. The %s drifts." % ship_name); return
@@ -348,18 +386,32 @@ func search_ruin(i: int) -> void:
 		"options": [["Search the arsenal", 58, {"gold": 60 + hash(i + seed_) % 120}, {"crew": -2}, "Powder gone to paste, but the brass is good and so is the silver in the office.", "The floor was not a floor. Two men are lost, and the rest want to go home."],
 			["Search the houses", 80, {"food": 15, "gold": 20}, {"food": 3}, "Jars, seed corn, salt. Somebody meant to come back.", "Rats were here first."]]})
 
-func odds(opt: Array, officer: int) -> int:
+func search_cache(k: int) -> void:
+	caches[k].done = true
+	pending = {"id": "cache", "cache": k}
+	speed = 0
+	event_raised.emit({"id": "cache", "title": "The place they spoke of", "style": "first person",
+		"text": "It is where the old man in the tavern said it would be: a cove you would miss from a mile out, a broken mast standing in the shallows, and a path cut into the rock.",
+		"options": [["Follow the path", 64, {"gold": caches[k].gold}, {"crew": -2, "gold": caches[k].gold / 4}, "An imperial paymaster's chest, and the paymaster still sitting beside it.", "The path gives way under the second boat's crew. You bring up what you can reach."],
+			["Dive on the wreck", 82, {"gold": caches[k].gold / 2}, {"gold": 15}, "Cold work, and worth it.", "The sea has had it for too long. A few coins, and a bell."]]})
+
+func odds(opt: Array, officer: int, style := "") -> int:
 	if opt[1] >= 100: return 100
-	return clampi(opt[1] + (officers[officer].skill - 2) * 4 + [10, 0, -8][difficulty], 5, 97)
+	var help := (4 if plan.count("chapel") > 0 else 0) + (4 if style == "first person" and plan.count("boat") > 0 else 0)
+	return clampi(opt[1] + (officers[officer].skill - 2) * 4 + [10, 0, -8][difficulty] + help, 5, 97)
 
 func resolve(e: Dictionary, oi: int, officer: int) -> Dictionary:
 	var opt: Array = e.options[oi]
-	var well := _rng.randf() * 100.0 < odds(opt, officer)
-	var fx: Dictionary = opt[2] if well else opt[3]
+	var well := _rng.randf() * 100.0 < odds(opt, officer, e.style)
+	var fx: Dictionary = (opt[2] if well else opt[3]).duplicate()
+	if not well and fx.get("crew", 0) < 0 and plan.count("surgery") > 0:
+		fx.crew += 1
+		if fx.crew == 0: fx.erase("crew")
+	if fx.get("hull", 0) < 0 and plan.count("pump") > 0: fx.hull = roundi(fx.hull * 0.75)
 	var bits := []
 	var o: Dictionary = officers[officer]
 	if fx.has("crew"): crew = maxi(0, crew + fx.crew); bits.append("%+d crew" % fx.crew)
-	if fx.has("food"): food = maxf(0.0, food + fx.food * crew); bits.append("%+d days of food" % fx.food)
+	if fx.has("food"): food = clampf(food + fx.food * crew, 0.0, maxf(food, plan.stats().food)); bits.append("%+d days of food" % fx.food)
 	if fx.has("gold"): gold = maxi(0, gold + fx.gold); bits.append("%+d crowns" % fx.gold)
 	if fx.has("hull"): hull = clampf(hull + fx.hull, 0.0, hull_max); bits.append("%+d hull" % fx.hull)
 	if fx.get("days", 0) > 0: bits.append("%d days lost" % fx.days)
@@ -389,7 +441,7 @@ func _lost(why: String) -> void:
 	pos = harbour(home_site)
 	hours += 24.0 * 60
 	_next_day = hours + 24.0
-	crew = 14; food = 14.0 * 30; gold = gold / 2; hull = hull_max * 0.7; unsold = 0.0; _warned = 0
+	crew = 14; food = 14.0 * 30; gold = gold / 2; hull = hull_max * 0.7; unsold = 0.0; cargo = {}; jobs = []; _warned = 0
 	note("%s comes home two months later, on a fishing boat." % captain, "warn")
 	save()
 	changed.emit()
@@ -402,13 +454,13 @@ func store_price(i: int) -> int: return 6 if kinds[i] == "home" else 9 if kinds[
 func chart_value() -> int: return int(unsold / 3200.0)
 
 func buy_stores(i: int) -> void:
-	if gold >= store_price(i):
+	if gold >= store_price(i) and food < plan.stats().food:
 		gold -= store_price(i)
-		food += crew * 5
+		food = minf(food + crew * 5, plan.stats().food)
 		changed.emit()
 
 func hire(_i: int) -> void:
-	if gold >= 10:
+	if gold >= 10 and crew < plan.stats().bunks:
 		gold -= 10
 		crew += 1
 		changed.emit()
@@ -419,6 +471,100 @@ func sell_charts() -> void:
 	unsold = 0.0
 	save()
 	changed.emit()
+
+func has_yard(i: int) -> bool: return friendly(i) and (kinds[i] == "home" or sites[i][3] <= 6)
+
+## The yard rebuilds her to this plan. The days pass in harbour, and she comes out sound.
+func refit(p: ShipPlan, price: int, days: int) -> void:
+	gold -= price
+	plan = p.copy()
+	hull_max = plan.stats().strength
+	hull = hull_max
+	food = minf(food, plan.stats().food)
+	if crew > plan.stats().bunks: crew = plan.stats().bunks
+	_yard = "The yard is finished with the %s." % ship_name
+	note("The %s goes into the yard for %d days." % [ship_name, days], "plain")
+	week_left = days * 24.0
+	speed = 0
+	changed.emit()
+
+func trade(i: int, g: String, tons: int) -> void:       # above 0 buys, below 0 sells
+	var p := Trade.profile(i)
+	for k in absi(tons):
+		var key := "%d %s" % [i, g]
+		if tons > 0:
+			var c := Trade.buy_price(i, g, p)
+			if gold < c or cargo_tons() >= plan.stats().cargo: break
+			gold -= c
+			cargo[g] = cargo.get(g, 0) + 1
+			glut[key] = glut.get(key, 0.0) + 0.009
+		else:
+			if cargo.get(g, 0) < 1: break
+			gold += Trade.sell_price(i, g, p)
+			cargo[g] -= 1
+			if cargo[g] == 0: cargo.erase(g)
+			glut[key] = glut.get(key, 0.0) - 0.009
+	changed.emit()
+
+func take_job(j: Dictionary) -> String:
+	if jobs.size() >= 5: return "You have promised enough people already."
+	if j.k == "goods" and cargo_tons() + j.tons > plan.stats().cargo: return "There is no room in the hold."
+	j.due = hours + j.days * 24.0
+	jobs.append(j)
+	jobs_taken[j.id] = true
+	save()
+	changed.emit()
+	return ""
+
+func _settle_jobs(p: int) -> void:
+	for j in jobs.duplicate():
+		var pay := 0
+		var say := ""
+		if j.k == "find" and p == j.from and found.has(j.to):
+			pay = j.gold
+			say = "You tell them about %s: %s. They pay you %d crowns." % [sites[j.to][0], KINDS[kinds[j.to]][0].to_lower(), pay]
+		elif j.k == "goods" and p == j.to and friendly(p):
+			pay = j.gold
+			say = "The %s is landed at %s. They pay you %d crowns." % [j.good.to_lower(), sites[p][0], pay]
+		elif j.k == "letter" and p == j.to:
+			pay = j.gold if friendly(p) else j.gold / 2
+			say = "The letter is delivered at %s. You are paid %d crowns." % [sites[p][0], pay] if friendly(p) else "There is nobody at %s to read the letter. You keep the %d crowns paid in advance." % [sites[p][0], pay]
+		if say != "":
+			gold += pay
+			jobs.erase(j)
+			note(say, "find")
+			Sound.play("stamp")
+
+## Five crowns of drinks. Returns what you hear.
+func hear_news(i: int) -> String:
+	if gold < 5: return "Nobody talks to a captain who cannot pay for the drinks."
+	gold -= 5
+	var roll := _rng.randf()
+	var near := []
+	for s in sites.size():
+		if not found.has(s) and has_harbour(s) and not heard.has(s):
+			var km := Geo.km(site_pos(i), site_pos(s))
+			if km < 3000.0: near.append([km, s])
+	near.sort()
+	var say := "Old stories tonight, and nothing you can use."
+	if roll < 0.34 and near.size() > 3 and caches.filter(func(c): return not c.done).size() < 3:
+		var s: int = near[_rng.randi_range(mini(2, near.size() - 1), mini(30, near.size() - 1))][1]
+		caches.append({"site": s, "gold": _rng.randi_range(12, 40) * 10, "done": false})
+		say = "An old man draws a cove on the table in spilled beer. Near %s, he says, an imperial pay ship went aground. It is marked on your chart." % sites[s][0]
+	elif roll < 0.78 and near.size() > 0:
+		var s: int = near[_rng.randi() % mini(14, near.size())][1]
+		heard[s] = kinds[s] if _rng.randf() < 0.8 else ["town", "ruin", "brood", "clockwork"].pick_random()
+		say = "A sailor swears there is a %s at %s. He has not seen it himself." % [KINDS[heard[s]][0].to_lower(), sites[s][0]] if heard[s] != "empty" else "A sailor swears there is nothing left at %s, not one stone." % sites[s][0]
+	else:
+		var ports := found.keys().filter(func(x): return x != i and friendly(x))
+		if ports.size() > 0:
+			var s: int = ports[_rng.randi() % ports.size()]
+			var pr := Trade.profile(s)
+			say = "A merchant complains that %s pays any price for %s, and nearly gives away %s." % [sites[s][0], pr.wants[0].to_lower(), pr.makes[0].to_lower()]
+	note(say, "plain")
+	save()
+	changed.emit()
+	return say
 
 func note(text: String, kind: String) -> void:
 	journal.append([date_text(), text, kind])
@@ -434,7 +580,7 @@ func save() -> void:
 	var d := {"v": 1, "id": id, "seed": seed_, "homeland": homeland, "captain": captain, "ship": ship_name, "difficulty": difficulty, "ironman": ironman,
 		"hours": hours, "next_day": _next_day, "pos": [pos.x, pos.y], "path": p, "target": target, "heading": heading, "crew": crew, "food": food, "gold": gold,
 		"hull": hull, "hull_max": hull_max, "officers": officers, "known": known, "found": found.keys(), "searched": searched.keys(), "charted": charted, "unsold": unsold,
-		"journal": journal, "pending": pending, "date": date_text(), "rng": str(_rng.state), "saved": Time.get_unix_time_from_system()}
+		"journal": journal, "pending": pending, "plan": plan.to_dict(), "cargo": cargo, "glut": glut, "jobs": jobs, "jobs_taken": jobs_taken.keys(), "heard": heard, "caches": caches, "yard": _yard, "week_left": week_left, "date": date_text(), "rng": str(_rng.state), "saved": Time.get_unix_time_from_system()}
 	var f := FileAccess.open("user://saves/%s.json" % id, FileAccess.WRITE)
 	if f == null: return
 	f.store_string(JSON.stringify(d, "", true, true))
@@ -468,19 +614,36 @@ func load_save(d: Dictionary) -> void:
 	for i in d.found: found[int(i)] = 0.0
 	for i in d.searched: searched[int(i)] = true
 	journal = d.journal
+	# saves from before 0.2 had no plan: give them the brig, as sound as their old hull was
+	plan = ShipPlan.from_dict(d.plan) if d.has("plan") else ShipPlan.presets()[1]
+	if not d.has("plan"):
+		hull = hull / hull_max * plan.stats().strength
+		hull_max = plan.stats().strength
+		crew = mini(crew, plan.stats().bunks)
+	cargo = {}; glut = d.get("glut", {}); jobs = []; jobs_taken = {}; heard = {}; caches = []; _yard = d.get("yard", "")
+	var cg: Dictionary = d.get("cargo", {})
+	for g in cg: cargo[g] = int(cg[g])
+	for j in d.get("jobs", []):
+		for k in ["from", "to", "tons", "gold", "days"]: j[k] = int(j[k])
+		jobs.append(j)
+	for k in d.get("jobs_taken", []): jobs_taken[k] = true
+	var hd: Dictionary = d.get("heard", {})
+	for k in hd: heard[int(k)] = hd[k]
+	for c in d.get("caches", []): caches.append({"site": int(c.site), "gold": int(c.gold), "done": c.done})
 	_rng.seed = seed_
 	_rng.state = int(d.rng)
 	make_world()
 	var im := Image.load_from_file("user://saves/%s.png" % id)
 	im.convert(Image.FORMAT_L8)
 	map.set_survey(im)
-	pending = {}; speed = 0; week_left = 0.0; _warned = 0; _since_survey = 999.0
+	pending = {}; speed = 0; week_left = d.get("week_left", 0.0); _warned = 0; _since_survey = 999.0
 	running = true
 	changed.emit()
 	# an event left unanswered is still waiting
 	if d.pending is Dictionary and d.pending.has("id"):
 		pending = d.pending
 		if d.pending.id == "ruin": search_ruin(int(d.pending.site))
+		elif d.pending.id == "cache": search_cache(int(d.pending.cache))
 		else: event_raised.emit(Happenings.find(d.pending.id))
 
 func quit_to_menu() -> void:

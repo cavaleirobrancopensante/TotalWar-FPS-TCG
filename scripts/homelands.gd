@@ -37,7 +37,7 @@ const LIST := [
 		"good": "Islands to chart on every side", "bad": "Storm season", "crew": 28, "food": 70, "gold": 200, "hull": 95},
 	{"name": "Nagasaki", "port": "Nagasaki", "line": "The closed harbour",
 		"text": "One port open to strangers, by old custom. The engineers on the hill have kept their books dry and their questions to themselves.",
-		"good": "Careful shipbuilders", "bad": "No friends, and no enemies yet", "crew": 24, "food": 65, "gold": 220, "hull": 120},
+		"good": "A careful people with money put by", "bad": "No friends, and no enemies yet", "crew": 24, "food": 65, "gold": 320, "hull": 100},
 ]
 const CAPTAINS := ["Tomás Ferreira", "Brigid O'Shea", "Marco Zen", "Inês Duarte", "Conn Mac Cárthaigh", "Anna Lindqvist", "João Batista Reis", "Lucia Contarini", "Peter Holm", "Maria da Glória", "Ignatius Chacko", "Diego Salonga", "Teresa Cassar", "Father Michael Roche", "Paulo Miki Sato", "Helga Jónsdóttir", "Simon Galea", "Catarina Nunes", "Edmund Power", "Rafael Lacson", "Agnes Kuriakose", "Niels Brahe", "Salim bin Said", "Rosa Mendes"]
 const SHIPS := ["Stella Maris", "Saint Brendan", "Perseverance", "Good Hope", "Santa Cruz", "Northern Light", "Fair Return", "Morning Star", "Saint Nicholas", "Constancy", "Pilgrim", "Kittiwake", "São Gabriel", "Deo Gratias", "Saint Elmo", "Second Wind"]

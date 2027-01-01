@@ -128,7 +128,7 @@ func _choose(i: int) -> void:
 	Kit.put(_info, [title, Kit.label(h.line, 23, Kit.ital, Kit.WAX, true), Kit.label(h.text, 19, null, Kit.INK, true)])
 	var ok := Kit.label("+  " + h.good, 19, Kit.bold, Kit.SEA)
 	var no := Kit.label("−  " + h.bad, 19, Kit.bold, Kit.WAX)
-	Kit.put(_info, [ok, no, Kit.label("%d crew     %d days of food     %d crowns     hull %d" % [h.crew, h.food, h.gold, h.hull], 18, null, Kit.FADED)])
+	Kit.put(_info, [ok, no, Kit.label("%d crew     %d days of food     %d crowns     hull %d%%" % [h.crew, h.food, h.gold, h.hull], 18, null, Kit.FADED)])
 	var p := Campaign.site_pos(Campaign.site_index(h.port))
 	main.map.clear_survey()
 	main.map.survey(p, 420.0)
