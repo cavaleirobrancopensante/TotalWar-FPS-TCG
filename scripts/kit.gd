@@ -25,6 +25,7 @@ static func box(bg: Color, border := LINE, w := 1, pad := Vector2(14, 10), r := 
 	return s
 
 static func theme() -> Theme:
+	for f: FontFile in [ital, caps]: f.fallbacks = [sans]        # letters such as ń and ō that the old types lack
 	var t := Theme.new()
 	t.default_font = sans
 	t.default_font_size = 20
