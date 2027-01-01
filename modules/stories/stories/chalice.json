@@ -1,0 +1,51 @@
+{
+	"title": "A priest again",
+	"where": "port",
+	"called": true,
+	"style": "cards",
+	"if": [
+		"flag chalice"
+	],
+	"scenes": {
+		"start": {
+			"text": "In the market an old man in a patched cassock is mending nets for his bread. He has no church, he says, but on Sundays there is a boathouse, and sixty people.",
+			"options": [
+				{
+					"say": "Bring him the box",
+					"well": {
+						"text": "He knows the town by its book. His grandmother is on the ninth page. He cannot speak for some time, and then he asks who in your crew would like to hear Mass.",
+						"unflag": "chalice",
+						"go": "boathouse"
+					}
+				},
+				{
+					"say": "Say nothing, and keep it",
+					"well": {
+						"text": "The box stays in your cabin. You find that you have moved it where you cannot see it."
+					}
+				}
+			]
+		},
+		"boathouse": {
+			"title": "The boathouse",
+			"text": "Most of the crew come, and some of them have not for twenty years. Afterwards Father Anselm asks what he can do for you. He has nothing, so he offers what he knows.",
+			"options": [
+				{
+					"say": "Ask for his blessing on the ship",
+					"well": {
+						"text": "He walks her from stem to stern with a bucket and a brush, and takes his time in the hold. The men stand straighter.",
+						"flag": "blessed",
+						"hull": 10
+					}
+				},
+				{
+					"say": "Ask who would sail with you",
+					"well": {
+						"text": "Three fishermen without a boat. He vouches for two, and says to watch the third.",
+						"crew": 3
+					}
+				}
+			]
+		}
+	}
+}

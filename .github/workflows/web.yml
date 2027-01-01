@@ -1,17 +1,20 @@
-# Every push to main builds the game for the browser and publishes it on
-# GitHub Pages (the gh-pages branch): https://cavaleirobrancopensante.github.io/TotalWar-FPS-TCG/
+# Builds the game for the browser and publishes it on GitHub Pages (the gh-pages branch).
+#   main          https://cavaleirobrancopensante.github.io/TotalWar-FPS-TCG/
+#   try/anything  https://cavaleirobrancopensante.github.io/TotalWar-FPS-TCG/try/anything/
+# Deleting a try/ branch takes its page away. GitHub allows about 1 GB, so keep no more than five of them at once.
 name: Web build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "try/*"]
+  delete:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: web
+  group: web-${{ github.event.ref || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,6 +22,7 @@ env:
 
 jobs:
   web:
+    if: github.event_name != 'delete'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,12 +54,19 @@ jobs:
           ~/godot/Godot_v${GODOT}-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
           test -f build/web/index.wasm
           test $(stat -c%s build/web/index.pck) -gt 60000000   # the map must be inside
+          test $(stat -c%s build/web/index.pck) -lt 99000000   # GitHub takes no file over 100 MB
           cp -r CREDITS.md licences build/web/
-          touch build/web/.nojekyll
 
       - name: Publish to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: build/web
-          force_orphan: true
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: tools/publish.sh build/web "$BRANCH"
+
+  gone:
+    if: github.event_name == 'delete' && startsWith(github.event.ref, 'try/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          BRANCH: ${{ github.event.ref }}
+        run: tools/publish.sh "" "$BRANCH"

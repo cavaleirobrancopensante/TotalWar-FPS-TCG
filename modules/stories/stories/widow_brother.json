@@ -1,0 +1,99 @@
+{
+	"title": "A brig from the north",
+	"where": "sea",
+	"called": true,
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "She comes straight for you with every sail set, and a big man in the bows is shouting your name. It is Luc, the brother of Marguerite.",
+			"options": [
+				{
+					"say": "Wait for him",
+					"if": [
+						"flag widow_friend"
+					],
+					"well": {
+						"text": "He climbs aboard alone, wet to the knees, and takes your hand in both of his. Two of his men want to sail with you. His purser sends across bread, hams and a cask.",
+						"crew": 2,
+						"food": 10,
+						"unflag": "widow_friend"
+					}
+				},
+				{
+					"say": "Tell him the truth, late as it is",
+					"if": [
+						"flag lied_to_widow"
+					],
+					"chance": 62,
+					"well": {
+						"text": "He is quiet for so long that you hear both ships creak. Then he says that you will tell her yourself, the next time you are in port, and goes back to his boat.",
+						"unflag": "lied_to_widow",
+						"flag": "owes_widow"
+					},
+					"badly": {
+						"text": "He has heard enough half way through.",
+						"go": "angry"
+					}
+				},
+				{
+					"say": "Say that you told her all you knew",
+					"if": [
+						"flag lied_to_widow"
+					],
+					"well": {
+						"text": "He has read the harbour book. He knows whose boat went alongside the Esperance.",
+						"go": "angry"
+					}
+				}
+			]
+		},
+		"angry": {
+			"title": "Luc",
+			"text": "He goes back to his brig without another word, and his gunports open one after the other.",
+			"options": [
+				{
+					"say": "Beat to quarters",
+					"if": [
+						"module battles"
+					],
+					"well": {
+						"text": "Nobody wanted this, and here it is.",
+						"unflag": "lied_to_widow",
+						"fight": {
+							"ship": 1,
+							"skill": 4,
+							"name": "Marguerite",
+							"toll": 120,
+							"text": "A French brig, well handled, and a captain who does not care what this costs him."
+						}
+					}
+				},
+				{
+					"say": "Pay him what Thomas was worth",
+					"if": [
+						"gold 80"
+					],
+					"well": {
+						"text": "He throws the purse into the sea, one coin at a time, where you can watch. But he lets you go.",
+						"gold": -80,
+						"unflag": "lied_to_widow"
+					}
+				},
+				{
+					"say": "Put on all sail and run",
+					"chance": 55,
+					"well": {
+						"text": "You lose him in the dark. You do not feel that you have got away.",
+						"unflag": "lied_to_widow"
+					},
+					"badly": {
+						"text": "He follows for two days and puts a dozen shot into you before the fog comes.",
+						"hull": -22,
+						"days": 2,
+						"unflag": "lied_to_widow"
+					}
+				}
+			]
+		}
+	}
+}

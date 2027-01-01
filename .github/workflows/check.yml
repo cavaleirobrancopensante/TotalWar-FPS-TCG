@@ -1,0 +1,42 @@
+# Every branch is checked on its own: the rules, every story, the borders between modules, and the game with each module
+# taken out in turn.
+name: Checks
+
+on:
+  push:
+    branches-ignore: [gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: "4.7.1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-alone
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip
+          unzip -q godot.zip && rm godot.zip
+      - name: The whole game
+        run: |
+          G=~/godot/Godot_v${GODOT}-stable_linux.x86_64
+          $G --headless --path . --import > import.log 2>&1 || true
+          timeout 900 $G --headless --fixed-fps 60 --path . res://test/check.tscn 2>&1 | tee check.log
+          grep -q "^PASSED" check.log && ! grep -q "SCRIPT ERROR" import.log check.log
+      - name: Without each module in turn
+        run: GODOT=~/godot/Godot_v${GODOT}-stable_linux.x86_64 tools/without.sh

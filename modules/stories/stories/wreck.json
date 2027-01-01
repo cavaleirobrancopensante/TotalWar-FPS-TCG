@@ -1,0 +1,85 @@
+{
+	"title": "A hull without masts",
+	"where": "sea",
+	"once": true,
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "A ship lies low in the water with no colours and no boats. Her hatches are nailed shut from the outside.",
+			"options": [
+				{
+					"say": "Board her and open the hatches",
+					"chance": 55,
+					"well": {
+						"text": "Only cargo below, and nobody. On the captain's table a log lies open.",
+						"food": 12,
+						"go": "log"
+					},
+					"badly": {
+						"text": "Something young had hatched in the hold. Three men do not come back up the ladder.",
+						"crew": -3
+					}
+				},
+				{
+					"say": "Take what is on deck and go",
+					"chance": 88,
+					"well": {
+						"text": "Rope, a bell, a good anchor. Enough.",
+						"gold": 25
+					},
+					"badly": {
+						"text": "She rolls as you come alongside and stoves in some planking.",
+						"hull": -5
+					}
+				},
+				{
+					"say": "Leave her",
+					"well": {
+						"text": "You note her position and sail on."
+					}
+				}
+			]
+		},
+		"log": {
+			"title": "The last page",
+			"text": "The log of the Esperance stops in the middle of a sentence. “We have shut it in the after hold, and God forgive us, Thomas is still”",
+			"options": [
+				{
+					"say": "Take the log, and find out who is waiting for her",
+					"well": {
+						"text": "You wrap it in oilcloth. On the flyleaf is a name, Marguerite, and a street by a harbour.",
+						"flag": "log",
+						"later": {
+							"story": "widow",
+							"days": 25
+						}
+					}
+				},
+				{
+					"say": "Open the after hold",
+					"chance": 40,
+					"well": {
+						"text": "Whatever was shut in there died long ago. So did Thomas, with his back against the door. The strongbox is beside him.",
+						"gold": 140,
+						"flag": "thomas",
+						"later": {
+							"story": "widow",
+							"days": 25
+						}
+					},
+					"badly": {
+						"text": "It was not dead. You cut the lines and leave her burning, and the boat comes back with two men fewer.",
+						"crew": -2
+					}
+				},
+				{
+					"say": "Take the cargo and sink her",
+					"well": {
+						"text": "Nobody else should find that door.",
+						"gold": 90
+					}
+				}
+			]
+		}
+	}
+}

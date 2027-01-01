@@ -1,0 +1,39 @@
+{
+	"title": "Boats from the south",
+	"where": "port",
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "Six fishing boats, eighty people, no luggage. They will not say what they left, only that it was quiet, and then it was not.",
+			"options": [
+				{
+					"say": "Take them in, and feed them from your stores",
+					"chance": 84,
+					"well": {
+						"text": "Five of them have been to sea and ask to sign on.",
+						"food": -14,
+						"crew": 5,
+						"later": {
+							"story": "refugee_child",
+							"days": 35
+						}
+					},
+					"badly": {
+						"text": "They are ill, and need more than you planned to give.",
+						"food": -20,
+						"later": {
+							"story": "refugee_child",
+							"days": 35
+						}
+					}
+				},
+				{
+					"say": "Send them along the coast",
+					"well": {
+						"text": "They row on before the light goes. Your crew watches them out of sight."
+					}
+				}
+			]
+		}
+	}
+}

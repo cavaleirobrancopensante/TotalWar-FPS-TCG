@@ -1,0 +1,99 @@
+{
+	"title": "The street by the harbour",
+	"where": "port",
+	"called": true,
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "She opens the door before you knock. Every captain who comes up this street, she says, is about to tell her the same thing, and none of them ever has. Thomas sailed in the Esperance.",
+			"options": [
+				{
+					"say": "Give her the log",
+					"if": [
+						"flag log"
+					],
+					"well": {
+						"text": "She reads the last page standing up. Then she asks you to sit down.",
+						"unflag": "log",
+						"go": "truth"
+					}
+				},
+				{
+					"say": "Tell her you found him",
+					"if": [
+						"flag thomas"
+					],
+					"well": {
+						"text": "You tell her about the door, and which side of it he was on. She understands it before you finish.",
+						"go": "truth"
+					}
+				},
+				{
+					"say": "Say that the ship was empty",
+					"well": {
+						"text": "She thanks you politely. From the corner you see her still at the door, looking at the masts.",
+						"flag": "lied_to_widow",
+						"later": {
+							"story": "widow_brother",
+							"days": 30
+						}
+					}
+				},
+				{
+					"say": "Ask what it is worth to her",
+					"chance": 60,
+					"well": {
+						"text": "She pays you from a jar, in small coins, and does not look at you again.",
+						"gold": 45,
+						"flag": "lied_to_widow",
+						"later": {
+							"story": "widow_brother",
+							"days": 30
+						}
+					},
+					"badly": {
+						"text": "She shuts the door. By evening the whole harbour has heard.",
+						"gold": -15,
+						"flag": "lied_to_widow",
+						"later": {
+							"story": "widow_brother",
+							"days": 30
+						}
+					}
+				}
+			]
+		},
+		"truth": {
+			"title": "Marguerite",
+			"text": "Four years, she says. Four years of setting two plates. Her brother Luc has a brig and a temper, and he has been hunting for somebody to blame. She will write to him tonight.",
+			"options": [
+				{
+					"say": "Ask her to pray for the {ship}",
+					"well": {
+						"text": "She already has, she says. For every ship, every night, for four years.",
+						"flag": "widow_friend",
+						"later": {
+							"story": "widow_brother",
+							"days": 30
+						}
+					}
+				},
+				{
+					"say": "Leave her something to live on",
+					"if": [
+						"gold 40"
+					],
+					"well": {
+						"text": "She will not take it. You leave it under the second plate.",
+						"gold": -40,
+						"flag": "widow_friend",
+						"later": {
+							"story": "widow_brother",
+							"days": 30
+						}
+					}
+				}
+			]
+		}
+	}
+}
