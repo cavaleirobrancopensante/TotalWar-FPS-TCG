@@ -246,12 +246,16 @@ func _update_tiles() -> void:
 			need[k] = true
 			if not _tiles.has(k) or not _tiles[k].built: complete = false
 	if complete: _shown = want
+	var begun := 0
 	for k in need:
 		if not _tiles.has(k):
+			# browsers have no worker threads here: read one tile a frame, so the picture never stands still for long
+			if begun > 0 and not OS.has_feature("threads"): break
+			begun += 1
 			var t := ChartTile.new(k.x, k.y, k.z)
 			_tiles[k] = t
 			t.task = WorkerThreadPool.add_task(t.load_data.bind(_vec, _relief))
-	var budget := 3
+	var budget := 3 if OS.has_feature("threads") else 1
 	for k in _tiles.keys():
 		var t: ChartTile = _tiles[k]
 		if t.ready and not t.built and budget > 0:
@@ -270,6 +274,7 @@ func _update_tiles() -> void:
 	for z in LEVELS: _level_nodes[z].visible = z == 1 or z == want or z == _shown
 
 func busy() -> bool:
+	if _shown != _level_for(px): return true
 	for k in _tiles:
 		if not _tiles[k].built: return true
 	return false

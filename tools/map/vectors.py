@@ -196,7 +196,7 @@ def main():
             s = shapely.simplify(p, 5e-4, preserve_topology=True)
             a = np.asarray(s.exterior.coords)[:-1]
             if len(a) < 4: a = np.asarray(shapely.simplify(p, 2e-4).exterior.coords)[:-1]
-            inner = (a[:, 0] > 1e-6) & (a[:, 0] < 1 - 1e-6)
+            inner = (a[:, 0] > 1e-6) & (a[:, 0] < 1 - 1e-6) & (np.abs(a[:, 0] - 0.5) > 1e-6)
             a = a + rng.normal(0, 1.1e-4, a.shape) * inner[:, None]
             q = Polygon(chaikin(a)).buffer(0)
             old += polys(q)

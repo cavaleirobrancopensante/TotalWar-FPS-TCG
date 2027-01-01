@@ -84,5 +84,15 @@ func _ready() -> void:
 	for k in 60:
 		if C.running: C.pending = {}; C._pass(24.0, false)
 	ok(not C.running and not FileAccess.file_exists("user://saves/%s.json" % the_id), "ironman ends and removes the save")
+	# zooming hard at one spot must leave that spot where it is
+	var m: ChartMap = main.map
+	m.look_at_world(Geo.from_lonlat(76.0, 10.0), 5600.0)
+	m.size = Vector2(1600, 900)
+	var at := Vector2(475, 360)
+	var spot := m.to_world(at)
+	for dir: float in [30.0, 30.0, -12.0]:
+		m.zoom_by(pow(1.28, dir), at)
+		for i in 90: m._process(1.0 / 60.0)
+		ok(m.to_world(at).distance_to(spot) < 2e-5, "zoom keeps its place")
 	print("PASSED" if bad == 0 else "%d PROBLEMS" % bad)
 	get_tree().quit(bad)
