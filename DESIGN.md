@@ -1,6 +1,6 @@
 # Design document
 
-Working title: TotalWar-FPS-TCG. First written 1 January 2027. No game code exists yet.
+Working title: TotalWar-FPS-TCG. First written 1 January 2027. Version 0.1 (menus, interface and world map) was built the same day.
 
 How to read this page: **Decided** is what the owner chose. **Proposed** is a suggestion he has not confirmed line by line, and can be changed freely. **Open** still needs an answer.
 
@@ -150,16 +150,16 @@ Six homelands, 8 births, 8 youths, 10 careers and 10 turning points already give
 - Hunger, thirst and sickness belong to the whole expedition, not to a personal hunger bar.
 - Outposts take the place of Deep Rock-style caves in the first version.
 
-## 11. Map data
+## 11. Map data (built in version 0.1)
 
 | Data | Used for | Licence |
 | --- | --- | --- |
-| [GEBCO 2026](https://www.gebco.net/data-products/gridded-bathymetry-data) | Height of land and sea floor, one reading every 15 arc-seconds (about 460 m at the equator) | The 2025 terms say public domain; one listing gives CC BY 4.0 for 2026. Credit GEBCO either way, and read the 2026 terms before release |
-| [Natural Earth](https://www.naturalearthdata.com/about/) | Coasts, rivers, lakes, cities | Public domain, no credit needed |
-| [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) (optional) | 30 m heights for chosen battlefields | Free, credit notice required |
+| GSHHG, full resolution | Coasts and lakes, as lines and shapes at four levels of detail | LGPL 3, credit and licence text included |
+| Natural Earth | Relief of land and sea floor, rivers, places, names | Public domain |
 
-- The full GEBCO grid is about 7.5 GB uncompressed. Ship a reduced world view plus sharper tiles for zooming in.
-- A battlefield is built from the terrain at the place where the fight starts.
+- The map takes about 68 MB. Coast lines are drawn, not photographed, so they never blur.
+- The relief is about 2 km a pixel. GEBCO (460 m) or Copernicus (30 m) could sharpen it later; both are free, Copernicus needs a credit notice.
+- Past the closest data, the map invents its own small detail, always the same in the same place.
 - Do not use Google Maps or Google Earth. Avoid OpenStreetMap because of its share-alike licence.
 
 ## 12. What can be reused
@@ -187,7 +187,7 @@ Each step must be playable, and fun by itself, before the next begins.
 
 1. **Ship builder and sailing:** a 2D grid, hull, masts, wind, drag and the five numbers. One deck to begin with.
 2. **Sea duel with cards:** rooms and officers supply the deck.
-3. **World map:** exploration, the clock, one starting nation, a handful of events.
+3. **World map:** exploration, the clock, starting nations, a handful of events. *First version done in 0.1, ahead of steps 1 and 2 at the owner's request.*
 4. **Character creation and sheet.**
 5. **Going ashore:** walk the ship in 3D, land, build an outpost, survive waves.
 6. **Settlements and field battles.**
@@ -206,6 +206,6 @@ Each step must be playable, and fun by itself, before the next begins.
 1. In normal mode, can you continue as your heir, with marriage and children? Proposed: yes, but added later.
 2. Single-player only, or co-op? This must be settled before first-person code is written, because adding it late is hard.
 3. Are card negotiations wanted in the first version, or only sea duels?
-4. Which six nations can you start in?
+4. Are the twelve starting nations in 0.1 the right ones? (Ireland, Portugal, Venice, Iceland, Denmark, Malta, Bahia, Newfoundland, Zanzibar, Cochin, Manila, Nagasaki)
 5. What happened to the Brood and the Clockwork over the last 100 years?
-6. The game's real name.
+6. The game's real name. *The Lost Charts* is only a placeholder; it is set in `scripts/campaign.gd` and `project.godot`.
