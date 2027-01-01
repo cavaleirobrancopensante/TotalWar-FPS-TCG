@@ -332,7 +332,7 @@ static func make(name_: String, start: int, shape: Array, list: Array) -> ShipPl
 static func presets() -> Array:
 	return [
 		make("Cutter", 13, [2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 1], [["helm", 0, 14, 6], ["gaff", 0, 20, 6], ["swivel", 0, 17, 0], ["swivel", 0, 17, 12],
-			["bunks", 1, 15, 4], ["bunks", 1, 15, 7], ["bunks", 1, 20, 4], ["stores", 2, 15, 4], ["stores", 2, 15, 7], ["cargo", 2, 18, 4], ["cargo", 2, 18, 7], ["ballast", 2, 15, 6], ["ballast", 2, 17, 6], ["ballast", 2, 19, 6]]),
+			["six", 1, 18, 0], ["six", 1, 18, 12], ["six", 1, 19, 0], ["six", 1, 19, 12], ["magazine", 2, 20, 4], ["bunks", 1, 15, 4], ["bunks", 1, 15, 7], ["bunks", 1, 20, 4], ["stores", 2, 15, 4], ["stores", 2, 15, 7], ["cargo", 2, 18, 4], ["cargo", 2, 18, 7], ["ballast", 2, 15, 6], ["ballast", 2, 17, 6], ["ballast", 2, 19, 6]]),
 		make("Brig", 10, [3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 2, 2, 1], [["helm", 0, 11, 6], ["square", 0, 16, 6], ["square", 0, 23, 6], ["boat", 0, 18, 6],
 			["cabin", 1, 11, 5], ["six", 1, 15, 0], ["six", 1, 15, 12], ["six", 1, 18, 0], ["six", 1, 18, 12], ["six", 1, 21, 0], ["six", 1, 21, 12],
 			["bunks", 1, 16, 5], ["bunks", 1, 18, 5], ["bunks", 1, 20, 5], ["bunks", 1, 22, 5], ["bunks", 1, 24, 5], ["bunks", 2, 24, 5],
@@ -349,3 +349,9 @@ static func presets() -> Array:
 			["stores", 2, 17, 3], ["stores", 2, 17, 7], ["stores", 2, 19, 3], ["stores", 2, 19, 7], ["stores", 2, 21, 3], ["magazine", 2, 21, 7], ["magazine", 2, 22, 5],
 			["ballast", 2, 7, 6], ["ballast", 2, 9, 6], ["ballast", 2, 11, 6], ["ballast", 2, 13, 6], ["ballast", 2, 15, 6], ["ballast", 2, 17, 6], ["ballast", 2, 19, 6]]),
 	]
+
+## A clockwork hulk: no masts and no hammocks. Something inside her turns, and she goes.
+static func clockwork() -> ShipPlan:
+	return make("Clockwork hulk", 9, [3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 2], [["helm", 0, 11, 6],
+		["six", 1, 14, 0], ["six", 1, 14, 12], ["six", 1, 17, 0], ["six", 1, 17, 12], ["six", 1, 19, 0], ["six", 1, 19, 12],
+		["workshop", 1, 14, 5], ["workshop", 1, 17, 5], ["magazine", 2, 14, 3], ["pump", 2, 20, 6], ["ballast", 2, 13, 6], ["ballast", 2, 15, 6]])

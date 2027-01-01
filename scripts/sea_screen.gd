@@ -40,6 +40,7 @@ func _ready() -> void:
 	Campaign.logged.connect(_toast)
 	Campaign.event_raised.connect(_event)
 	Campaign.found_site.connect(_found)
+	Campaign.enemy_met.connect(_enemy)
 	Campaign.arrived.connect(_arrived)
 	Campaign.ended.connect(_ended)
 	main.map.tapped.connect(_tap)
@@ -584,7 +585,85 @@ func _event(e: Dictionary) -> void:
 		b.disabled = o.hurt > 0.0
 		r.add_child(Kit.grow(b))
 	fill.call()
-	Kit.put(v, [r, opts, Kit.label("Later you will be able to play this yourself, %s." % ("in first person" if e.style == "first person" else "with your deck of cards"), 18, null, Kit.FADED)])
+	Kit.put(v, [r, opts, Kit.label("Later you will be able to play this yourself%s." % (", in first person" if e.style == "first person" else ""), 18, null, Kit.FADED)])
+
+func _enemy(e: Dictionary) -> void:
+	Sound.play("alert")
+	Sound.set_mood("danger")
+	var p := Foes.plan_of(e)
+	var v := _dialog(760)
+	_modal.set_meta("foe", true)
+	Kit.put(v, [Kit.label(Foes.called(e), 38, Kit.caps), Kit.label(e.text, 21, null, Kit.INK, true)])
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(0, 250)
+	pic.draw.connect(func():
+		var s := p.stats()
+		var k := 11.5
+		var mid := (p.first_col() + p.last_col() + 1) * 0.5
+		pic.draw_rect(Rect2(0, 212, pic.size.x, 38), Color(0.26, 0.42, 0.46, 0.5))
+		ShipArt.profile(pic, p, s, Vector2(pic.size.x * 0.5 - mid * k, 212), k))
+	v.add_child(pic)
+	var guns: int = p.stats().barrels
+	v.add_child(Kit.label("%s, %d guns, about %d %s" % [p.name, guns, int(e.crew), "hands" if e.kind != "clockwork" else "parts that move"], 21, Kit.ital, Kit.SEA))
+	var bold := func(t: String, right: String, go: Callable, first := false) -> Button:
+		var b := Kit.button("%s     %s" % [t, right], go, first)
+		b.custom_minimum_size.y = 46
+		v.add_child(b)
+		return b
+	bold.call("Beat to quarters, and fight her yourself", "", func(): _shut(); main.fight(Campaign.our_ship(), Foes.ship(e), int(e.seed), func(r): _after(e, r)), true)
+	var auto: Button = bold.call("Let your officers fight her", "weighing her up", func():
+		var sim := BattleSim.new()
+		sim.begin(Campaign.our_ship(), Foes.ship(e), int(e.seed))
+		sim.fight_out()
+		var r := sim.result()
+		sim.finish()
+		_after(e, r))
+	_weigh(e, auto)
+	bold.call("Crowd on sail and run", "%d in 100" % Foes.run_chance(e), func():
+		var t := Campaign.slip_away(e)
+		if t != "": _plain("Clear away", t)
+		else:
+			_plain("She is faster", "She comes up with you before noon. There is nothing left to do but fight.", func(): main.fight(Campaign.our_ship(), Foes.ship(e), int(e.seed), func(r): _after(e, r))))
+	if e.kind != "clockwork":
+		var b: Button = bold.call("Pay what they ask" if e.kind == "pirate" else "Pay the tenth", "%d crowns" % int(e.toll), func(): _plain("Let go", Campaign.pay_toll(e)))
+		b.disabled = Campaign.gold < int(e.toll)
+
+## The officers' odds are not a formula: the battle is really fought, several times over, a little in every frame.
+func _weigh(e: Dictionary, b: Button) -> void:
+	var won := 0
+	var n := 0
+	for k in 12:
+		var sim := BattleSim.new()
+		sim.begin(Campaign.our_ship(), Foes.ship(e), 7000 + k * 31)
+		sim.a.pilot = BattlePilot.new()
+		while sim.over == "" and sim.time < 600.0:
+			var until := Time.get_ticks_usec() + 9000
+			while sim.over == "" and sim.time < 600.0 and Time.get_ticks_usec() < until: sim.step(0.1)
+			await get_tree().process_frame
+			if not is_instance_valid(b) or not is_inside_tree():
+				sim.finish()
+				return
+		won += int(sim.over == "won")
+		n += 1
+		sim.finish()
+		if n >= 3: b.text = "Let your officers fight her     about %d in 100" % clampi(roundi(100.0 * (won + 0.5) / (n + 1)), 3, 97)
+
+func _plain(title: String, text: String, then := Callable()) -> void:
+	var v := _dialog(600)
+	Kit.put(v, [Kit.label(title, 36, Kit.caps), Kit.label(text, 22, null, Kit.INK, true), Kit.button("Carry on", func(): _shut(); if then.is_valid(): then.call(), true)])
+
+func _after(e: Dictionary, r: Dictionary) -> void:
+	var out := Campaign.after_battle(e, r)
+	if out.is_empty(): return
+	_mood()
+	var v := _dialog(680)
+	Kit.put(v, [Kit.label(out.title, 38, Kit.caps, Kit.SEA if r.over == "won" else Kit.INK), Kit.label(out.text, 22, null, Kit.INK, true),
+		Kit.label("You have %d hands and a hull at %d of %d." % [Campaign.crew, roundi(Campaign.hull), roundi(Campaign.hull_max)], 20, Kit.bold, Kit.FADED)])
+	if out.prize:
+		var m := Campaign.prize_money(e)
+		v.add_child(Kit.button("Send her home as a prize, for %d crowns" % m, func(): Campaign.gold += m; Campaign.save(); _shut(); _refresh(), true))
+		v.add_child(Kit.button("Take her for your own, a %s with a hull at %d%%" % [Foes.plan_of(e).name.to_lower(), maxi(25, roundi(r.foe_hull * 100))], func(): Campaign.take_prize(e, r); _shut(); _refresh()))
+	v.add_child(Kit.button("Carry on" if not out.prize else "Leave her", _shut, not out.prize))
 
 func _outcome(e: Dictionary, res: Dictionary) -> void:
 	if _modal == null or (not Campaign.running): return

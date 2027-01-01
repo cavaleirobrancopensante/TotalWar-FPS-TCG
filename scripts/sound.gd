@@ -8,14 +8,16 @@ const MOODS := {
 	"yard": ["hub_workshop", "clock_peace_5"],
 	"danger": ["brood_peace_5", "clock_peace_3"],
 	"trial": ["crown_battle_9", "crown_peace_10"],
+	"battle": ["crown_battle", "crown_battle_12", "crown_battle_2"],
+	"won": ["win_crown"],
 	"lost": ["defeat_crown"],
 }
 const TITLES := {"menu_11": "Crown of Ashes", "menu_4": "Over the High Passes", "crown_peace_3": "Ballad of the Lost Regiment", "crown_peace_10": "Dawn Over the Colony",
 	"clock_peace_3": "Rust and Rain", "crown_peace_5": "The Chapel at Dawn", "clock_peace_5": "The Lantern Waltz", "crown_peace_2": "The Orchard Minuet", "crown_peace": "The King's Muster",
 	"crown_peace_11": "Candlelit Sarabande", "crown_peace_8": "Court Waltz by Candlelight", "hub_study": "The Last Study", "hub_workshop": "Spring-Wound Remembrance",
-	"brood_peace_5": "Mist on the Brood-Mere", "crown_battle_9": "Beating to Quarters", "defeat_crown": "Defeat"}
+	"brood_peace_5": "Mist on the Brood-Mere", "crown_battle_9": "Beating to Quarters", "defeat_crown": "Defeat", "crown_battle": "Pike and Shot", "crown_battle_12": "Campaign of the Crown", "crown_battle_2": "Volley Fire", "win_crown": "Victory"}
 ## Loudness of each small sound, in decibels
-const LEVEL := {"click": -12.0, "open": -14.0, "back": -14.0, "toggle": -14.0, "placed": -8.0, "place": -8.0, "remove": -14.0, "hammer": -10.0, "build": -6.0, "bell": -10.0, "toll": -8.0, "stamp": -8.0, "error": -12.0, "crash": -8.0, "alert": -12.0}
+const LEVEL := {"click": -12.0, "open": -14.0, "back": -14.0, "toggle": -14.0, "placed": -8.0, "place": -8.0, "remove": -14.0, "hammer": -10.0, "build": -6.0, "bell": -10.0, "toll": -8.0, "stamp": -8.0, "error": -12.0, "crash": -8.0, "gun1": -9.0, "gun2": -10.0, "hit1": -11.0, "hit2": -11.0, "blast": -5.0, "blades": -12.0, "musket": -12.0, "alert": -12.0}
 const FILES := {"place": "placed", "build": "hammer"}
 var mood := ""
 var now := ""
@@ -40,7 +42,7 @@ func _ready() -> void:
 		p.volume_db = -60.0
 		add_child(p)
 		_a.append(p)
-	for i in 8:
+	for i in 14:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Effects"
 		add_child(p)
@@ -73,7 +75,7 @@ func play(n: String) -> void:
 		if not p.playing:
 			p.stream = _streams[f]
 			p.volume_db = LEVEL.get(n, -10.0)
-			p.pitch_scale = randf_range(0.95, 1.05) if n in ["place", "placed", "remove", "hammer"] else 1.0
+			p.pitch_scale = randf_range(0.95, 1.05) if n in ["place", "placed", "remove", "hammer", "gun1", "gun2", "hit1", "hit2", "blades"] else 1.0
 			p.play()
 			return
 
@@ -100,11 +102,11 @@ func _process(dt: float) -> void:
 		var to := 0.0 if i == _on else -60.0
 		_a[i].volume_db = move_toward(_a[i].volume_db, to, dt * (18.0 if i == _on else 24.0))
 		if i != _on and _a[i].playing and _a[i].volume_db <= -55.0: _a[i].stop()
-	if not _a[_on].playing and mood != "lost":      # a little silence between pieces
+	if not _a[_on].playing and mood not in ["lost", "won"]:      # a little silence between pieces
 		_rest -= dt
 		if _rest <= 0.0: _next()
 	var port := Campaign.running and Campaign.in_port() >= 0 and Campaign.friendly(Campaign.in_port())
-	_fade(_sea, -15.0 if mood == "trial" else -26.0 if Campaign.running else -28.0, dt)
+	_fade(_sea, -15.0 if mood in ["trial", "battle"] else -26.0 if Campaign.running else -28.0, dt)
 	_fade(_harbour, -24.0 if port and mood == "port" else -60.0, dt)
 
 func _fade(p: AudioStreamPlayer, to: float, dt: float) -> void:

@@ -268,3 +268,32 @@ static func profile(ci: CanvasItem, p: ShipPlan, s: Dictionary, base: Vector2, p
 	_l(ci, Vector2(a - 2, 0), Vector2(b + 6, 0), Color("2c4a50"), 0.12)
 	var under := PackedVector2Array([Vector2(a - 2, 0), Vector2(b + 6, 0), Vector2(b + 6, d + 0.9), Vector2(a - 2, d + 0.9)])
 	_p(ci, under, Color(0.26, 0.42, 0.46, 0.40))
+
+## A hull of riveted plates with a wheel turning in it.
+static func iron_hull(ci: CanvasItem, p: ShipPlan, _px: float, t: float) -> void:
+	var o := outline(p)
+	_p(ci, o, Color("6e6a62"))
+	var a := p.first_col()
+	var b := p.last_col()
+	for x in range(a + 2, b + 1, 3):
+		var h := p.half[x] - 0.5
+		_l(ci, Vector2(x, MID_Y - h), Vector2(x, MID_Y + h), Color(INK, 0.45), 0.07)
+		for k in range(-int(h), int(h) + 1): _c(ci, Vector2(x + 0.25, MID_Y + k), 0.07, Color(INK, 0.6))
+	var ring := o.duplicate()
+	ring.append(o[0])
+	_pl(ci, ring, Color("8a4a2c"), 0.34)
+	_pl(ci, ring, INK, 0.10)
+	for g in [[0.38, 1.7, 1.0], [0.60, 1.25, -1.36]]:
+		var c := Vector2(lerpf(a, b, g[0]), MID_Y)
+		for k in 8:
+			var d := Vector2.from_angle(t * g[2] + k * TAU / 8)
+			_l(ci, c + d * g[1] * 0.7, c + d * (g[1] + 0.28), Color("b0703c"), 0.5)
+		_c(ci, c, g[1], Color("b0703c"))
+		_a(ci, c, g[1], 0, TAU, 32, INK, 0.08)
+		for k in 4: _l(ci, c, c + Vector2.from_angle(t * g[2] + k * PI / 2) * g[1] * 0.85, Color(INK, 0.6), 0.14)
+		_c(ci, c, 0.3, INK)
+	var f := Vector2(lerpf(a, b, 0.20), MID_Y)
+	_c(ci, f, 0.8, Color("2b2b2b"))
+	_c(ci, f, 0.5, Color("0d0d0d"))
+
+const MID_Y := 6.5

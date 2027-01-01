@@ -32,6 +32,10 @@ func _ready() -> void:
 		_item(v, "Continue", func(): main.resume(c), "%s, %s" % [c.captain, c.date])
 	_item(v, "New campaign", main.show_new_game)
 	if saves.size() > 0: _item(v, "Load", _campaigns)
+	_item(v, "Sea battle", func():
+		var q := QuickBattle.new()
+		q.main = main
+		_open(q))
 	_item(v, "Settings", func(): _open(SettingsPanel.new(main.map)))
 	_item(v, "Credits", _credits)
 	if not OS.has_feature("web"): _item(v, "Quit", func(): get_tree().quit())
