@@ -8,7 +8,9 @@ Made by Salgarellius Catholic Games with the help of AI. The full plan is in [DE
 
 ## Playing it
 
-Open this folder in **Godot 4.7** and press F5. The first start takes a little longer while Godot reads the files.
+**In the browser: https://cavaleirobrancopensante.github.io/TotalWar-FPS-TCG/** (about 110 MB the first time). Every update to `main` refreshes it.
+
+Or open this folder in **Godot 4.7** and press F5. The first start takes a little longer while Godot reads the files.
 
 | Key | What it does |
 | --- | --- |
