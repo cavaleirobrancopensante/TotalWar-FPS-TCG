@@ -63,7 +63,7 @@ func _draw() -> void:
 			_hit.append([Rect2(p + Vector2(-12, -14), Vector2(w + 30, 28)), i, p])
 		return
 	var zoom := log(map.px / 1600.0) / log(2.0)        # 0 = the whole world on screen
-	if Campaign.running:
+	if Campaign.running and show_ship:
 		_targets()
 		_sites(zoom, taken)
 	if show_names: _names(zoom, taken)

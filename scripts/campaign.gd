@@ -6,6 +6,7 @@ signal logged(text: String, kind: String)
 signal event_raised(event: Dictionary)
 signal found_site(index: int)
 signal arrived
+signal enemy_met(foe: Dictionary)
 signal ended(text: String, final: bool)
 
 const TITLE := "The Lost Charts"     # working title, used everywhere the game shows its name
@@ -366,16 +367,108 @@ func _pass(h: float, port: bool) -> void:
 			crew -= 1
 			if crew < 5: _lost("The last of the food went overboard with the men who fought for it. The %s drifts." % ship_name); return
 		if hull <= 0.0: _lost("The sea comes in faster than the pumps can send it back. The %s goes down." % ship_name); return
-		if pending.is_empty() and _rng.randf() < (0.055 if not port else 0.06): raise_event(port)
+		if pending.is_empty() and _rng.randf() < (0.075 if not port else 0.06):
+			if not port and _rng.randf() < 0.42 and hours > 62 * 24: meet(Foes.meet(_rng))
+			else: raise_event(port)
 
 func raise_event(port: bool) -> void:
 	var pool: Array = Happenings.PORT if port else Happenings.SEA
 	var e: Dictionary = pool[_rng.randi() % pool.size()]
+	if e.get("old", false): return
 	if known.has("boiler") and e.id in ["engineer", "ticking"]: return
 	if known.has("charts") and e.id == "surveyor": return
 	pending = {"id": e.id}
 	speed = 0
 	event_raised.emit(e)
+
+func meet(e: Dictionary) -> void:
+	pending = {"id": "enemy", "foe": e}
+	speed = 0
+	save()
+	enemy_met.emit(e)
+
+func our_ship() -> BattleShip:
+	var s := BattleShip.new()
+	s.setup(plan, crew, hull / hull_max, officers, load_tons())
+	s.name = ship_name
+	return s
+
+## Running, paying, or nothing at all. Returns what happened, or "" when it comes to a fight.
+func slip_away(e: Dictionary) -> String:
+	if _rng.randf() * 100.0 >= Foes.run_chance(e): return ""
+	_done_with_foe()
+	note("The %s shows %s her stern." % [ship_name, Foes.said(e)], "plain")
+	return "By dark there is nothing behind you but your own wake."
+
+func pay_toll(e: Dictionary) -> String:
+	gold = maxi(0, gold - int(e.toll))
+	_done_with_foe()
+	note("You pay %s %d crowns to let you pass." % [Foes.said(e), int(e.toll)], "warn")
+	return "The money goes across in a bucket on a line. They count it twice, and let you go."
+
+func _done_with_foe() -> void:
+	pending = {}
+	save()
+	changed.emit()
+
+## After a battle: what is left of us, what we may take, and whether it was the end.
+func after_battle(e: Dictionary, r: Dictionary) -> Dictionary:
+	crew = int(r.crew)
+	hull = maxf(1.0, hull_max * r.hull)
+	var out := {"title": "", "text": "", "prize": false}
+	match r.over:
+		"won":
+			gold += int(e.gold)
+			var t := mini(int(e.tons), plan.stats(load_tons()).cargo - cargo_tons())
+			if t > 0 and not r.sunk: cargo[e.good] = cargo.get(e.good, 0) + t
+			elif r.sunk: t = 0
+			out.title = "She is yours" if r.struck else "She is gone"
+			out.text = "You take %d crowns%s out of %s." % [int(e.gold), " and %d tonnes of %s" % [t, e.good.to_lower()] if t > 0 else "", Foes.said(e)] if r.struck else "Boats pick up what floats: %d crowns in a sealed chest, and a few men glad to be taken." % int(e.gold)
+			out.prize = r.struck and int(e.ship) < 4
+			if int(e.ship) == 4 and not known.has("boiler") and _rng.randf() < 0.45:
+				known.boiler = hours
+				out.text += " Wedged in the wreckage is a boiler, whole. Your carpenter will not leave it alone."
+			for o in officers:
+				if o.hurt <= 0.0 and _rng.randf() < 0.35 and o.skill < 9: o.skill += 1
+			note("Victory over %s." % Foes.said(e), "find")
+		"away":
+			out.title = "Out of sight"
+			out.text = "The distance opens, the light goes, and neither of you finds the other again."
+			note("The %s and %s lose each other." % [ship_name, Foes.said(e)], "plain")
+		"lost":
+			for o in officers:
+				if _rng.randf() < 0.4: o.hurt = 24.0 * 30
+			if r.me_sunk or crew < 5:
+				pending = {}
+				_lost("The %s fights until there is no ship left to fight with." % ship_name)
+				return {}
+			out.title = "Struck"
+			out.text = "They take the strongbox, the cargo and the best of the rigging, and leave you the ship, because she is not worth the towing."
+			gold = gold / 4
+			cargo = {}
+			hull = maxf(hull * 0.8, hull_max * 0.15)
+			note("The %s strikes to %s." % [ship_name, Foes.said(e)], "warn")
+	pending = {}
+	save()
+	changed.emit()
+	return out
+
+func prize_money(e: Dictionary) -> int: return roundi(Foes.plan_of(e).cost() * 0.16 * (0.4 + 0.6 * e.hull))
+
+## Move across to the ship you have beaten. She is battered, and your own goes to the bottom or to the scavengers.
+func take_prize(e: Dictionary, r: Dictionary) -> void:
+	plan = Foes.plan_of(e).copy()
+	hull_max = plan.stats().strength
+	hull = maxf(hull_max * 0.25, hull_max * r.foe_hull)
+	food = minf(food, plan.stats().food)
+	crew = mini(crew, plan.stats().bunks)
+	while cargo_tons() > plan.stats().cargo and cargo.size() > 0:
+		var g: String = cargo.keys()[0]
+		cargo[g] -= 1
+		if cargo[g] <= 0: cargo.erase(g)
+	note("You shift your flag to %s. She sails as the %s now." % [Foes.said(e), ship_name], "find")
+	save()
+	changed.emit()
 
 func search_ruin(i: int) -> void:
 	searched[i] = true
@@ -643,6 +736,7 @@ func load_save(d: Dictionary) -> void:
 	if d.pending is Dictionary and d.pending.has("id"):
 		pending = d.pending
 		if d.pending.id == "ruin": search_ruin(int(d.pending.site))
+		elif d.pending.id == "enemy": enemy_met.emit(d.pending.foe)
 		elif d.pending.id == "cache": search_cache(int(d.pending.cache))
 		else: event_raised.emit(Happenings.find(d.pending.id))
 

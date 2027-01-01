@@ -52,6 +52,26 @@ func show_menu() -> void:
 	m.main = self
 	_swap(m)
 
+## Puts a battle over everything; then is called with how it ended.
+func fight(me: BattleShip, foe: BattleShip, seed_: int, then: Callable) -> void:
+	var s := BattleSim.new()
+	s.begin(me, foe, seed_)
+	var b := BattleScreen.new()
+	b.start(s)
+	b.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(b)
+	map.visible = false
+	marks.visible = false
+	if screen: screen.visible = false
+	map.active = false
+	b.finished.connect(func(r):
+		b.queue_free()
+		map.visible = true
+		marks.visible = true
+		map.active = Campaign.running
+		if screen: screen.visible = true
+		then.call(r))
+
 func show_new_game() -> void:
 	_drift = false
 	map.active = true

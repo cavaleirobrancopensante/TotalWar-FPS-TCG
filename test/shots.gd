@@ -32,6 +32,7 @@ func _ready() -> void:
 		main.map.look_at_world(Geo.from_lonlat(18.0, 54.5), 900.0); await shot("31_gdansk")
 		get_tree().quit(); return
 	if OS.get_environment("ONLY") == "yard": await yard()
+	if OS.get_environment("ONLY") == "fight": await battle()
 	main.screen._select(Campaign.site_index("Lisbon"))
 	main.screen._sail(Campaign.harbour(Campaign.site_index("Lisbon")), Campaign.site_index("Lisbon"))
 	while Campaign._route_task >= 0: await get_tree().process_frame
@@ -117,4 +118,42 @@ func yard() -> void:
 	y._sea_trial()
 	for i in 500: y._trial._process(1.0 / 60.0); y._trial.rudder = 0.25 if i > 200 else 0.0
 	await shot("28_trial")
+	get_tree().quit()
+
+func battle() -> void:
+	main.show_menu()
+	await wait()
+	var q := QuickBattle.new()
+	q.main = main
+	main.screen._open(q)
+	await shot("40_quick")
+	main.resume(Campaign.saves()[0])
+	await wait(6)
+	Campaign.meet({"kind": "pirate", "ship": 1, "skill": 3, "crew": 24, "name": "The Magpie", "hull": 1.0, "gold": 90, "good": "Wine", "tons": 9, "toll": 40, "seed": 5, "text": "She came out from behind the headland with no colours at all, and she has altered course towards you twice."})
+	await wait(150)
+	await shot("41_meet")
+	for w in ["a", "b"]:
+		if w == "b": Campaign.meet({"kind": "clockwork", "ship": 4, "skill": 3, "crew": 12, "name": "Clockwork hulk", "hull": 0.6, "gold": 60, "good": "Iron", "tons": 9, "toll": 40, "seed": 9, "text": "It makes no answer to your signals."})
+		await wait(5)
+		for x in main.screen.find_children("*", "Button", true, false):
+			if x.text.begins_with("Beat to quarters"): x.pressed.emit(); break
+		await wait(3)
+		var b: BattleScreen = main.get_child(main.get_child_count() - 1)
+		if w == "a": await shot("42_start")
+		b.me.pilot = BattlePilot.new()
+		b.paused = false; b._show_pause()
+		var n := 0
+		while is_instance_valid(b) and b.sim.over == "" and n < 9000:
+			n += 1
+			if n > 1500: b.sim.step(0.05)
+			await get_tree().process_frame
+			if n in [700, 1500]: await shot("43_%s%d" % [w, n])
+		print("over ", b.sim.over, " after ", n)
+		await wait(40)
+		await shot("44_%send" % w)
+		n = 0
+		while is_instance_valid(b) and n < 1500: n += 1; await get_tree().process_frame
+		await wait(10)
+		await shot("45_after_" + w)
+		main.screen._shut()
 	get_tree().quit()

@@ -187,7 +187,7 @@ One step at a time, each published when it is done. Single-player.
 
 1. **Shipyard.** *Done in 0.2.*
 2. **Reasons to sail:** trade, work, rumours. *Done in 0.2.*
-3. **Sea battles with cards:** the deck comes from the ship's rooms and officers.
+3. **Sea battles with cards:** the deck comes from the ship's rooms and officers. *Done in 0.3.*
 4. **The captain:** life story, skills, virtues and vices, opinions.
 5. **A living world:** swarms spread, machines wake, heirs trade and make war.
 6. **Going ashore:** first person, outposts, waves.

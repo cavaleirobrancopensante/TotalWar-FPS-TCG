@@ -11,7 +11,7 @@ const SEA := [
 		"options": [["Board her and open the hatches", 55, {"gold": 90, "food": 12}, {"crew": -3}, "Only cargo below, and a log that stops in the middle of a sentence. You take what will keep.", "Something young had hatched in the hold. Three men do not come back up the ladder."],
 			["Take what is on deck and go", 88, {"gold": 25}, {"hull": -5}, "Rope, a bell, a good anchor. Enough.", "She rolls as you come alongside and stoves in some planking."],
 			["Leave her", 100, {}, {}, "You note her position and sail on.", ""]]},
-	{"id": "sail", "title": "A strange sail", "style": "cards", "text": "A brig has kept the same distance behind you since noon. At sunset she hoists an imperial ensign, seventy years out of date.",
+	{"id": "sail", "old": true, "title": "A strange sail", "style": "cards", "text": "A brig has kept the same distance behind you since noon. At sunset she hoists an imperial ensign, seventy years out of date.",
 		"options": [["Hail her captain", 64, {"gold": 70, "food": 8}, {"gold": -60}, "They are traders, and lonelier than they are dangerous. You exchange goods and news.", "They are polite, armed and thorough. Your strongbox is lighter when they leave."],
 			["Put out the lamps and alter course", 76, {}, {"days": 1, "hull": -6}, "By morning the horizon is empty.", "She guesses the turn. You lose her only after a day of hard sailing."]]},
 	{"id": "fever", "title": "Fever below", "style": "cards", "text": "Four men cannot stand, and the surgeon does not like the water in the third cask.",
