@@ -27,6 +27,10 @@ func _ready() -> void:
 	main.start({"homeland": 0, "captain": "Brigid O'Shea", "ship": "Stella Maris", "seed": 424242, "difficulty": 1, "ironman": false})
 	while not Campaign.lanes.ready: await get_tree().process_frame
 	await shot("03_home")
+	if OS.get_environment("ONLY") == "letters":
+		main.map.look_at_world(Campaign.site_pos(Campaign.site_index("Ōsaka")), 1500.0); await shot("30_osaka")
+		main.map.look_at_world(Geo.from_lonlat(18.0, 54.5), 900.0); await shot("31_gdansk")
+		get_tree().quit(); return
 	if OS.get_environment("ONLY") == "yard": await yard()
 	main.screen._select(Campaign.site_index("Lisbon"))
 	main.screen._sail(Campaign.harbour(Campaign.site_index("Lisbon")), Campaign.site_index("Lisbon"))
