@@ -1,0 +1,80 @@
+extends Node
+## Plays through the screens and saves a picture of each: godot res://test/shots.tscn -- --windowed
+var main: Control
+func wait(n := 4) -> void:
+	for i in n: await get_tree().process_frame
+func shot(n: String) -> void:
+	for i in 400:
+		await get_tree().process_frame
+		if not main.map.busy() and main.map._fly.is_empty(): break
+	RenderingServer.render_loop_enabled = true       # drawing is off in between (software rendering is slow); needs --fixed-fps
+	await wait(5)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/keep/%s.png" % n)
+	RenderingServer.render_loop_enabled = false
+	print("shot ", n)
+func _ready() -> void:
+	RenderingServer.render_loop_enabled = false
+	for s in Campaign.saves(): Campaign.delete_save(s.id)
+	main = load("res://main.tscn").instantiate()
+	add_child(main)
+	await wait(6)
+	await shot("01_menu")
+	main.show_new_game()
+	await wait()
+	main.screen._choose(0)
+	await shot("02_new")
+	main.start({"homeland": 0, "captain": "Brigid O'Shea", "ship": "Stella Maris", "seed": 424242, "difficulty": 1, "ironman": false})
+	while not Campaign.lanes.ready: await get_tree().process_frame
+	await shot("03_home")
+	main.screen._select(Campaign.site_index("Lisbon"))
+	main.screen._sail(Campaign.harbour(Campaign.site_index("Lisbon")), Campaign.site_index("Lisbon"))
+	while Campaign._route_task >= 0: await get_tree().process_frame
+	print("route points ", Campaign.path.size())
+	var n := 0
+	while not Campaign.path.is_empty() and n < 4000 and Campaign.running:
+		n += 1
+		if not Campaign.pending.is_empty():
+			if n > 0: await shot("04_event"); n = -3000
+			Campaign.resolve(Happenings.find(Campaign.pending.id), 0, 0); main.screen._shut()
+		if Campaign.speed == 0: Campaign.set_speed(2)
+		await get_tree().process_frame
+		if Campaign.path.size() > 0 and Geo.lat(Campaign.pos.y) < 45.0 and not has_meta("mid"):
+			set_meta("mid", true)
+			main.map.look_at_world(Campaign.pos, 2600.0)
+			main.screen._tabs.winds.button_pressed = true
+			await shot("05_sailing")
+			main.screen._tabs.winds.button_pressed = false
+	print("arrived ", Campaign.date_text(), " food ", Campaign.food / Campaign.crew, " port ", Campaign.in_port())
+	main.map.look_at_world(Campaign.pos, 700.0)
+	await shot("06_lisbon")
+	main.screen._toggle_book("Charts", main.screen._chart_book)
+	await shot("07_charts")
+	main.screen._toggle_book("Captain", main.screen._captain_book)
+	await shot("08_captain")
+	main.screen._close_book()
+	main.map.look_at_world(Vector2(Campaign.pos.x, 0.42), 40000.0)
+	await shot("09_world")
+	main.map.look_at_world(Campaign.pos, 60.0)
+	await shot("10_close")
+	Campaign._lost("Test.")
+	await shot("11_lost")
+	main.screen._shut()
+	Campaign.pending = {"id": "wreck"}
+	Campaign.event_raised.emit(Happenings.find("wreck"))
+	await shot("13_event")
+	main.screen._outcome(Happenings.find("wreck"), Campaign.resolve(Happenings.find("wreck"), 0, 0))
+	await shot("14_outcome")
+	main.screen._shut()
+	main.screen._pause()
+	await shot("12_pause")
+	main.screen._shut()
+	Campaign.quit_to_menu()
+	main.show_menu()
+	main.screen._campaigns()
+	await shot("15_load")
+	main.resume(Campaign.saves()[0])
+	main.screen._toggle_book("Ship", main.screen._ship_book)
+	main.map.look_at_world(Campaign.pos, 40.0)
+	await shot("16_resumed")
+	get_tree().quit()
