@@ -39,9 +39,9 @@ func load_data(vec: MapPack, relief: MapPack) -> void:
 	var b := vec.read_raw(z, wx, y)
 	if not b.is_empty():
 		var at := [0]
-		_land = _fill(b, at, _coast)
-		_lake = _fill(b, at, _shore)
-		_isle = _fill(b, at, _shore)
+		_land = _fill(b, at, _coast, wx, n)
+		_lake = _fill(b, at, _shore, wx, n)
+		_isle = _fill(b, at, _shore, wx, n)
 		_lines(b, at)
 	# the relief goes down to level 5; deeper tiles show their part of a level 5 picture
 	var rz := mini(z, 5)
@@ -74,7 +74,7 @@ static func _coords(b: PackedByteArray, o: int, n: int) -> PackedFloat32Array:
 	return out
 
 ## Reads rings and triangles; adds the rings to lines, leaving out the edges where a shape was cut at the tile's border.
-static func _fill(b: PackedByteArray, at: Array, lines: PackedFloat32Array) -> Array:
+static func _fill(b: PackedByteArray, at: Array, lines: PackedFloat32Array, tx := 0, n := 1) -> Array:
 	var o: int = at[0]
 	var nr := b.decode_u32(o)
 	var np := b.decode_u32(o + 4)
@@ -89,6 +89,11 @@ static func _fill(b: PackedByteArray, at: Array, lines: PackedFloat32Array) -> A
 	for i in np: verts[i] = Vector2(px[i], py[i])
 	var lo := -MARGIN + 1e-4
 	var hi := 1.0 + MARGIN - 1e-4
+	# the source cuts some land along the 0 and 180 degree meridians; that cut is not a coast
+	var seams := PackedFloat32Array()
+	for m: float in [0.0, 0.5, 1.0]:
+		var sx := m * n - tx
+		if sx > -MARGIN * 2.0 and sx < 1.0 + MARGIN * 2.0: seams.append(sx)
 	var base := 0
 	for r in nr:
 		var cnt := b.decode_u32(o + r * 4)
@@ -97,6 +102,12 @@ static func _fill(b: PackedByteArray, at: Array, lines: PackedFloat32Array) -> A
 			var p := verts[base + i]
 			var q := verts[base + (i + 1) % cnt]
 			if (p.x < lo and q.x < lo) or (p.x > hi and q.x > hi) or (p.y < lo and q.y < lo) or (p.y > hi and q.y > hi):
+				open = false
+				continue
+			var seam := false
+			for sx in seams:
+				if absf(p.x - sx) < 6e-4 and absf(q.x - sx) < 6e-4 and absf(p.y - q.y) > 8.0 * absf(p.x - q.x): seam = true
+			if seam:
 				open = false
 				continue
 			if not open:
