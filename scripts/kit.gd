@@ -25,7 +25,10 @@ static func box(bg: Color, border := LINE, w := 1, pad := Vector2(14, 10), r := 
 	return s
 
 static func theme() -> Theme:
-	for f: FontFile in [ital, caps]: f.fallbacks = [sans]        # letters such as ń and ō that the old types lack
+	# letters such as ń and ō are in separate files of the same family; the old types borrow them too
+	(sans as FontFile).fallbacks = [preload("res://fonts/alegreya_sans_ext_400.woff2"), preload("res://fonts/alegreya_sans_viet_400.woff2")]
+	(bold as FontFile).fallbacks = [preload("res://fonts/alegreya_sans_ext_700.woff2"), preload("res://fonts/alegreya_sans_viet_700.woff2")]
+	for f: FontFile in [ital, caps]: f.fallbacks = [sans, preload("res://fonts/alegreya_sans_ext_400.woff2"), preload("res://fonts/alegreya_sans_viet_400.woff2")]
 	var t := Theme.new()
 	t.default_font = sans
 	t.default_font_size = 20
