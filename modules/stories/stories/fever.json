@@ -1,0 +1,36 @@
+{
+	"title": "Fever below",
+	"where": "sea",
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "Four men cannot stand, and the surgeon does not like the water in the third cask.",
+			"options": [
+				{
+					"say": "Throw the casks over and ration the rest",
+					"chance": 80,
+					"well": {
+						"text": "Thirsty days, but the fever goes no further.",
+						"food": -6
+					},
+					"badly": {
+						"text": "It was in more than one cask. One man dies before you find the clean water.",
+						"food": -10,
+						"crew": -1
+					}
+				},
+				{
+					"say": "Boil everything and press on",
+					"chance": 58,
+					"well": {
+						"text": "Fuel well spent. All four are on their feet within the week."
+					},
+					"badly": {
+						"text": "It was not the water. You bury three men at sea.",
+						"crew": -3
+					}
+				}
+			]
+		}
+	}
+}

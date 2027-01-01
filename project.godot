@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="The Lost Charts"
-config/version="0.3"
+config/version="0.4"
 config/description="Exploration, shipbuilding and survival, a century after Triumviwar. Working title."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -15,8 +15,9 @@ boot_splash/show_image=false
 
 [autoload]
 
-Campaign="*res://scripts/campaign.gd"
-Sound="*res://scripts/sound.gd"
+Campaign="*res://core/campaign.gd"
+Sound="*res://core/sound.gd"
+Mods="*res://core/mods.gd"
 
 [display]
 

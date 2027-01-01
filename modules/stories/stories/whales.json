@@ -1,0 +1,31 @@
+{
+	"title": "Whales at dawn",
+	"where": "sea",
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "Dozens of them, unhurried, close enough to smell. The crew has gone quiet.",
+			"options": [
+				{
+					"say": "Lower a boat",
+					"chance": 48,
+					"well": {
+						"text": "One whale, and oil and meat for a month.",
+						"food": 30,
+						"gold": 40
+					},
+					"badly": {
+						"text": "The boat comes back in pieces, and two men short.",
+						"crew": -2
+					}
+				},
+				{
+					"say": "Let them pass",
+					"well": {
+						"text": "Nobody speaks of it, but the watch is cheerful for days."
+					}
+				}
+			]
+		}
+	}
+}

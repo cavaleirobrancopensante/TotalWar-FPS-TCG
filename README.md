@@ -24,7 +24,10 @@ In the shipyard: left button to build, right button to remove, 1 2 3 for the dec
 
 In a sea battle: A and D steer, W and S set sail, Q and E fire the left and right guns, 1 to 6 play cards, Space stops time. Everything also has a button on the screen.
 
-## What is in version 0.3
+## What is in version 0.4
+
+- **Stories that branch.** What you choose leads to other scenes, and some choices come back weeks later. Sixteen stories so far, and a new one is a single file.
+- **Built from modules.** Captain, stories, trade, shipyard and battles are separate folders, and the game runs with any of them taken out.
 
 - **Sea battles,** in real time, with time stopped whenever you like. Wind, turning and speed come from the ship you built. Shot strikes the part of the ship it hits: guns, masts, rudder and rooms can all be lost.
 - **Cards** come from the rooms and officers aboard. A magazine gives Double Shot, a chapel gives Prayer, a gunner gives Aimed Fire. If the room is destroyed, its cards are gone.
@@ -43,17 +46,20 @@ Not yet: the full character, a world that changes by itself, first person, outpo
 
 | Folder | What |
 | --- | --- |
-| `scripts/campaign.gd` | The rules: world, time, wind, sailing, events, saving |
-| `scripts/chart_map.gd`, `chart_tile.gd`, `shaders/` | The map |
-| `scripts/ship_plan.gd`, `ship_art.gd`, `shipyard.gd`, `sea_trial.gd` | Ships: the parts and the physics, the drawing, the yard, the trial |
-| `scripts/battle_sim.gd`, `battle_ship.gd`, `battle_pilot.gd` | Battle rules and the computer captain |
-| `scripts/battle_screen.gd`, `card_view.gd` | The battle on the screen |
-| `scripts/cards.gd`, `foes.gd` | Every card, and who you meet: easy to edit |
-| `scripts/trade.gd` | Goods, prices and work |
-| `scripts/sound.gd` | Which music plays when |
-| `scripts/homelands.gd`, `happenings.gd` | Homelands, names and events: easy to edit and add to |
-| `scripts/main_menu.gd`, `new_game.gd`, `sea_screen.gd`, `kit.gd` | Menus, interface and its look |
-| `tools/map/` | How the map was made from free data |
-| `test/` | `check.tscn` tests the rules, `fights.tscn` plays hundreds of battles to check the balance, `shots.tscn` photographs every screen |
+| `core/` | The campaign that everything shares (world, clock, ship, saving), and what finds the modules |
+| `map/`, `shaders/` | The map, the sea lanes and the marks on it |
+| `ship/` | What a ship is: her parts, how she sails, how she is drawn |
+| `ui/` | The menu, the sea screen and the look of everything |
+| `modules/` | **The game itself, one folder for each part.** Start with [modules/README.md](modules/README.md) |
+| `test/` | `check.tscn` tests the rules and every module, `shots.tscn` photographs the screens |
+| `tools/` | `without.sh` takes each module out in turn and tests the rest; `map/` is how the map was made |
+
+To write a story, read [modules/stories/STORIES.md](modules/stories/STORIES.md). No code is needed.
+
+## Branches
+
+- `main` is what everybody plays. Each change to it is published by itself.
+- A branch called `try/something` gets **its own playable page**: `https://cavaleirobrancopensante.github.io/TotalWar-FPS-TCG/try/something/`. Delete the branch and the page goes away. Keep no more than five at once, because GitHub allows about 1 GB.
+- Every branch is checked on its own: rules, stories, borders between modules, and the game without each module.
 
 Licences are in [CREDITS.md](CREDITS.md).

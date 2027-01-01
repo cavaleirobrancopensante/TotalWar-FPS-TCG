@@ -1,0 +1,41 @@
+{
+	"title": "The woman with the drawings",
+	"where": "port",
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "She has walked here from the interior with a roll of plans under her coat. She says she kept an imperial pumping engine alive for nine years, alone.",
+			"options": [
+				{
+					"say": "Take her into service",
+					"chance": 72,
+					"well": {
+						"text": "She asks for a shed, iron, and to be left alone. The drawings are real.",
+						"know": "boiler",
+						"gold": -40
+					},
+					"badly": {
+						"text": "She takes the advance and the best mule in town.",
+						"gold": -60
+					}
+				},
+				{
+					"say": "Buy the drawings",
+					"chance": 50,
+					"well": {
+						"text": "Half of it is mathematics. The other half is a boiler.",
+						"know": "boiler",
+						"gold": -80
+					},
+					"badly": {
+						"text": "They turn out to be plans for a fountain.",
+						"gold": -80
+					}
+				}
+			]
+		}
+	},
+	"if": [
+		"not know boiler"
+	]
+}

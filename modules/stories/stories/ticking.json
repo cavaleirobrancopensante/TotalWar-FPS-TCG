@@ -1,0 +1,40 @@
+{
+	"title": "Something ticking",
+	"where": "sea",
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "The net comes up with a brass case the size of a coffin. It is sealed, and it is still running.",
+			"options": [
+				{
+					"say": "Open it",
+					"chance": 46,
+					"well": {
+						"text": "Inside is a pressure vessel no bigger than a barrel, perfect in every seam. Your carpenter begins to draw.",
+						"know": "boiler"
+					},
+					"badly": {
+						"text": "A spring as long as the ship lets go at once.",
+						"hull": -16,
+						"crew": -1
+					}
+				},
+				{
+					"say": "Sell it unopened at home",
+					"chance": 90,
+					"well": {
+						"text": "A collector asks no questions.",
+						"gold": 110
+					},
+					"badly": {
+						"text": "It stops ticking on the way, and with it most of its price.",
+						"gold": 40
+					}
+				}
+			]
+		}
+	},
+	"if": [
+		"not know boiler"
+	]
+}

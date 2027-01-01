@@ -1,0 +1,36 @@
+{
+	"title": "A broken tavern",
+	"where": "port",
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "Your crew and the harbour guard have settled an old argument with the furniture. The landlord has a bill, and the guard has two of your men.",
+			"options": [
+				{
+					"say": "Pay for everything",
+					"chance": 95,
+					"well": {
+						"text": "Everyone shakes hands, some of them gently.",
+						"gold": -45
+					},
+					"badly": {
+						"text": "The bill grows while you are reading it.",
+						"gold": -70
+					}
+				},
+				{
+					"say": "Go down there and get them out",
+					"chance": 56,
+					"well": {
+						"text": "A loud voice and a clean coat still count for something here."
+					},
+					"badly": {
+						"text": "You get a lecture, a fine and a ship two men short.",
+						"crew": -2,
+						"gold": -30
+					}
+				}
+			]
+		}
+	}
+}

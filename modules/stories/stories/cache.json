@@ -1,0 +1,36 @@
+{
+	"title": "The place they spoke of",
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "It is where the old man in the tavern said it would be: a cove you would miss from a mile out, a broken mast standing in the shallows, and a path cut into the rock.",
+			"options": [
+				{
+					"say": "Follow the path",
+					"chance": 64,
+					"well": {
+						"text": "An imperial paymaster's chest, and the paymaster still sitting beside it.",
+						"gold": "chest"
+					},
+					"badly": {
+						"text": "The path gives way under the second boat's crew. You bring up what you can reach.",
+						"crew": -2,
+						"gold": "part"
+					}
+				},
+				{
+					"say": "Dive on the wreck",
+					"chance": 82,
+					"well": {
+						"text": "Cold work, and worth it.",
+						"gold": "half"
+					},
+					"badly": {
+						"text": "The sea has had it for too long. A few coins, and a bell.",
+						"gold": 15
+					}
+				}
+			]
+		}
+	}
+}

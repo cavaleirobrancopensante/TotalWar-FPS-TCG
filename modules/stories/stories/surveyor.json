@@ -1,0 +1,28 @@
+{
+	"title": "An imperial surveyor",
+	"where": "port",
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "He is ninety and insists he is still on duty. He offers to correct your charts in exchange for a dinner and an argument.",
+			"options": [
+				{
+					"say": "Give him both",
+					"chance": 85,
+					"well": {
+						"text": "He is rude about your navigation and right about the currents. Your lookouts will chart further from now on.",
+						"food": -2,
+						"know": "charts"
+					},
+					"badly": {
+						"text": "He falls asleep over the soup.",
+						"food": -3
+					}
+				}
+			]
+		}
+	},
+	"if": [
+		"not know charts"
+	]
+}

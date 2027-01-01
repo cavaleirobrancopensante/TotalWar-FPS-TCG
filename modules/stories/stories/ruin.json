@@ -1,0 +1,78 @@
+{
+	"title": "Ashore at {place}",
+	"style": "first person",
+	"scenes": {
+		"start": {
+			"text": "The boats grind up on the old quay. From here you can see a church, an arsenal with half a roof, and a street nobody has walked down in years.",
+			"options": [
+				{
+					"say": "Search the arsenal",
+					"chance": 58,
+					"well": {
+						"text": "Powder gone to paste, but the brass is good and so is the silver in the office.",
+						"gold": "purse"
+					},
+					"badly": {
+						"text": "The floor was not a floor. Two men are lost, and the rest want to go home.",
+						"crew": -2
+					}
+				},
+				{
+					"say": "Search the houses",
+					"chance": 80,
+					"well": {
+						"text": "Jars, seed corn, salt. Somebody meant to come back.",
+						"food": 15,
+						"gold": 20
+					},
+					"badly": {
+						"text": "Rats were here first.",
+						"food": 3
+					}
+				},
+				{
+					"say": "Go into the church",
+					"well": {
+						"text": "The door is not locked. It was never locked.",
+						"go": "church",
+						"flag": "church_seen"
+					},
+					"if": [
+						"not flag church_seen"
+					]
+				}
+			]
+		},
+		"church": {
+			"title": "The church at {place}",
+			"text": "Dust, and swallows in the roof. The altar has been stripped with care, not plundered. Under the sacristy floor is a tin box, and on it a paper: to be kept until there is a priest again.",
+			"options": [
+				{
+					"say": "Take the box, and keep the promise",
+					"well": {
+						"text": "A chalice, and the baptism book of a whole town. You write the name of the {ship} on the paper and leave it in the place of the box.",
+						"flag": "chalice",
+						"later": {
+							"story": "chalice",
+							"days": 12
+						}
+					}
+				},
+				{
+					"say": "Sell what is in it",
+					"well": {
+						"text": "Silver is silver. The man who carried the box to the boat does not speak to you for a week.",
+						"gold": 95,
+						"flag": "sold_chalice"
+					}
+				},
+				{
+					"say": "Put it back under the floor",
+					"well": {
+						"text": "It has waited a hundred years. It can wait for somebody who knows what to do with it."
+					}
+				}
+			]
+		}
+	}
+}

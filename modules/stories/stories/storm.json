@@ -1,0 +1,38 @@
+{
+	"title": "A falling glass",
+	"where": "sea",
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "The barometer has dropped since dawn and the swell is coming from two directions. There is an hour to decide.",
+			"options": [
+				{
+					"say": "Run before it under a scrap of sail",
+					"chance": 62,
+					"well": {
+						"text": "You fly before the storm and come out a day ahead of your reckoning.",
+						"days": -1
+					},
+					"badly": {
+						"text": "A following sea breaks over the stern and carries away the rail, and a man with it.",
+						"hull": -18,
+						"crew": -1
+					}
+				},
+				{
+					"say": "Heave to and wait it out",
+					"chance": 82,
+					"well": {
+						"text": "Two wet days, and nothing worse.",
+						"days": 2
+					},
+					"badly": {
+						"text": "She lies badly to the sea, and the pumps work for two days.",
+						"hull": -10,
+						"days": 2
+					}
+				}
+			]
+		}
+	}
+}

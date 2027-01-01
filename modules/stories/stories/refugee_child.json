@@ -1,0 +1,63 @@
+{
+	"title": "The one who did not speak",
+	"where": "sea",
+	"called": true,
+	"once": true,
+	"style": "cards",
+	"scenes": {
+		"start": {
+			"text": "One of the children from the fishing boats never went ashore. The cook has been feeding her for a month and said nothing. Tonight she spoke. She says that it is under us, and that it is asleep.",
+			"options": [
+				{
+					"say": "Put out the lamps, and not a sound",
+					"chance": 74,
+					"well": {
+						"text": "For an hour something wider than the ship goes by below, and the sea is flat above it. She counts under her breath until it has passed.",
+						"flag": "listener",
+						"go": "after"
+					},
+					"badly": {
+						"text": "A man drops a bucket. What comes up is only a part of it, and it is gone again before anybody screams.",
+						"crew": -1,
+						"hull": -15,
+						"go": "after"
+					}
+				},
+				{
+					"say": "She has had a bad dream. Carry on",
+					"chance": 45,
+					"well": {
+						"text": "Nothing happens. She does not speak again until morning.",
+						"go": "after"
+					},
+					"badly": {
+						"text": "The ship stops as if she had struck a rock, in two thousand fathoms, and then is let go.",
+						"hull": -28,
+						"go": "after"
+					}
+				}
+			]
+		},
+		"after": {
+			"title": "Nine years old",
+			"text": "In the morning she is at the rail, eating. She would like to stay, she says. She can hear them, and nobody else here can.",
+			"options": [
+				{
+					"say": "Let her stay, in the cook's care",
+					"well": {
+						"text": "The cook pretends to be annoyed. Somebody has already sewn her a jacket.",
+						"flag": "girl_aboard",
+						"food": -1
+					}
+				},
+				{
+					"say": "Find her a family in the next harbour",
+					"well": {
+						"text": "The cook finds them himself, and asks them more questions than a magistrate. He is not good company afterwards.",
+						"gold": -10
+					}
+				}
+			]
+		}
+	}
+}

@@ -11,7 +11,7 @@ func _ready() -> void:
 	var C := Campaign
 	C.set_process(false)
 	var worst := 0.0
-	for h in Homelands.LIST.size():
+	for h in (2 if OS.has_environment("QUICK") else Homelands.LIST.size()):
 		C.begin({"homeland": h, "captain": "T", "ship": "S", "seed": 1000 + h, "difficulty": 1, "ironman": false})
 		ok(C.home_site >= 0 and C.has_harbour(C.home_site), "home " + Homelands.LIST[h].name)
 		ok(C.in_port() == C.home_site, "starts in port " + Homelands.LIST[h].name)
@@ -72,8 +72,8 @@ func _ready() -> void:
 			C._pass(24.0, true)
 			if not C.pending.is_empty():
 				ev += 1
-				var e := Happenings.find(C.pending.id)
-				C.resolve(e, ev % e.options.size(), ev % 3)
+				if Mods.has("stories"): Mods.of("stories").choose(Mods.of("stories").options().pick_random(), ev % 3)
+				else: C.settled()
 		while C.food < C.crew * 10 and C.gold > 20: C.buy_stores(C.home_site)
 	print("a year in harbour: events ", ev, " crew ", C.crew, " gold ", C.gold, " ", C.date_text())
 	C.delete_save(C.id)
@@ -111,120 +111,54 @@ func _ready() -> void:
 	# a save from version 0.1 has no plan
 	C.begin({"homeland": 0, "captain": "T", "ship": "S", "seed": 11, "difficulty": 1, "ironman": false})
 	d = C.saves()[0]
-	for k in ["plan", "cargo", "glut", "jobs", "jobs_taken", "heard", "caches", "yard", "week_left"]: d.erase(k)
+	for k in ["plan", "cargo", "week_left"]: d.erase(k)
 	d.hull_max = 100.0; d.hull = 50.0
 	C.load_save(d)
 	ok(C.plan.name == "Brig" and absf(C.hull / C.hull_max - 0.5) < 0.01, "old saves get a brig")
-	# the yard
-	C.gold = 2000
-	var r: Dictionary = ShipPlan.presets()[2].refit_cost(C.plan)
-	C.refit(ShipPlan.presets()[2], r.gold, r.days)
-	var t1 := C.hours
-	for i in 4000:
-		if C.week_left <= 0.0: break
-		C.pending = {}
-		C._process(1.0 / 60.0)
-	ok(C.plan.name == "Merchantman" and absf((C.hours - t1) / 24.0 - r.days) < 0.1, "the yard takes its days")
-	print("merchantman refit ", r)
-	# trade: run a cargo between the two best-matched friendly harbours within reach, and count the profit
-	for i in C.sites.size(): C.found[i] = 0.0
-	var best_run := [0, "", 0, 0, 0.0]
-	for i in C.sites.size():
-		if not C.friendly(i) or not C.has_harbour(i) or Geo.km(C.site_pos(i), C.pos) > 2500: continue
-		var pi := Trade.profile(i)
-		for j in C.sites.size():
-			if i == j or not C.friendly(j) or not C.has_harbour(j) or Geo.km(C.site_pos(i), C.site_pos(j)) > 1500: continue
-			var pj := Trade.profile(j)
-			for g in pi.makes:
-				var gain := Trade.sell_price(j, g, pj) - Trade.buy_price(i, g, pi)
-				if gain > best_run[0]: best_run = [gain, g, i, j, Geo.km(C.site_pos(i), C.site_pos(j))]
-	C.gold = 300
-	C.cargo = {}
-	var g0 := C.gold
-	C.trade(best_run[2], best_run[1], 48)
-	var carried: int = C.cargo.get(best_run[1], 0)
-	C.trade(best_run[3], best_run[1], -carried)
-	print("best run ", best_run[1], " ", C.sites[best_run[2]][0], " to ", C.sites[best_run[3]][0], " ", int(best_run[4]), " km, ", carried, " t, profit ", C.gold - g0)
-	ok(C.gold > g0, "trade can pay")
-	C.gold = 500
-	C.trade(best_run[2], best_run[1], 20); C.trade(best_run[2], best_run[1], -20)
-	ok(C.gold < 500, "no profit from standing still")
-	# work
-	C.found = {C.home_site: 0.0}
-	C.jobs = []
-	var jl := Trade.jobs(C.home_site)
-	ok(jl.size() == 3, "three pieces of work")
-	for j in jl: print("  ", Trade.describe(j), " ", j.gold, " crowns, ", j.days, " days")
-	var fj: Dictionary = {"id": "x", "k": "find", "from": C.home_site, "to": C.site_index("Lisbon"), "good": "Iron", "tons": 5, "gold": 100, "days": 90}
-	C.take_job(fj)
-	C.found[C.site_index("Lisbon")] = 0.0
-	var gb := C.gold
-	C._settle_jobs(C.home_site)
-	ok(C.gold == gb + 100 and C.jobs.is_empty(), "news is paid for")
-	for i in 40: C.hear_news(C.home_site)
-	print("heard ", C.heard.size(), " caches ", C.caches.size())
-	C.save()
-	d = C.saves()[0]
-	var nc := C.caches.size()
-	C.load_save(d)
-	ok(C.caches.size() == nc and C.heard.size() > 0, "rumours survive saving")
 	C.delete_save(C.id)
-	# battles in the campaign
-	C.begin({"homeland": 1, "captain": "T", "ship": "S", "seed": 21, "difficulty": 1, "ironman": false})
-	var rr := RandomNumberGenerator.new()
-	var kinds_met := {}
-	for k in 300:
-		C.hours = (59 + k) * 24.0
-		var fe := Foes.meet(rr)
-		kinds_met[fe.kind + str(fe.ship)] = kinds_met.get(fe.kind + str(fe.ship), 0) + 1
-		ok(fe.crew > 0 and fe.gold > 0 and Foes.plan_of(fe).problems().size() == 2, "a sound enemy")
-	print("met ", kinds_met)
-	var e1 := {"kind": "pirate", "ship": 1, "skill": 3, "crew": 20, "name": "The Magpie", "hull": 0.9, "gold": 90, "good": "Wine", "tons": 9, "toll": 40, "seed": 5, "text": ""}
-	C.meet(e1)
-	d = C.saves()[0]
-	var got := [{}]
-	C.enemy_met.connect(func(x): got[0] = x)
-	C.load_save(d)
-	ok(got[0].get("name", "") == "The Magpie", "an enemy waits for you after loading")
-	var g1 := C.gold
-	var o1: Dictionary = C.after_battle(got[0], {"over": "won", "struck": true, "sunk": false, "me_sunk": false, "crew": 15, "hull": 0.5, "foe_crew": 6, "foe_hull": 0.4})
-	ok(o1.prize and C.gold == g1 + 90 and C.cargo.get("Wine", 0) == 9 and C.crew == 15 and C.pending.is_empty(), "plunder")
-	C.take_prize({"ship": 3, "name": "X", "kind": "heir", "hull": 1.0}, {"foe_hull": 0.5})
-	ok(C.plan.name == "Frigate" and C.cargo_tons() <= C.plan.stats().cargo, "a prize becomes your ship")
-	C.crew = 20
-	o1 = C.after_battle(e1, {"over": "lost", "struck": false, "sunk": false, "me_sunk": false, "crew": 9, "hull": 0.3, "foe_crew": 6, "foe_hull": 0.4})
-	ok(C.running and C.crew == 9 and C.cargo.is_empty(), "striking is not the end")
-	o1 = C.after_battle(e1, {"over": "lost", "struck": false, "sunk": false, "me_sunk": true, "crew": 9, "hull": 0.0, "foe_crew": 6, "foe_hull": 0.4})
-	ok(o1.is_empty() and C.running and C.in_port() == C.home_site, "sunk: washed ashore")
-	for c in Cards.ALL:          # every card can be played
-		var s1 := BattleShip.new(); s1.setup(ShipPlan.presets()[3], 50, 0.5, [])
-		var s2 := BattleShip.new(); s2.setup(ShipPlan.presets()[3], 50, 0.5, [])
-		var sm := BattleSim.new(); sm.begin(s1, s2, 3)
-		s1.pos = s2.pos + Vector2(20, 0); s1.command = 6.0
-		s1.hand = [[c, "x", -1]]
-		ok(s1.play(0), "card " + c)
-		for k in 50: sm.step(0.1)
-		sm.finish()
 	C.delete_save(C.id)
+	_boundaries()
+	# what a module that is not here had saved is kept for the day it comes back
+	C.begin({"homeland": 1, "captain": "T", "ship": "S", "seed": 12, "difficulty": 1, "ironman": false})
+	d = C.saves()[0]
+	d.modules.airships = {"n": 3}
+	C.load_save(d); C.save()
+	ok(C.saves()[0].modules.get("airships", {}).get("n", 0) == 3, "a missing module loses nothing")
+	C.delete_save(C.id)
+	for part in Mods.all:
+		var f := "res://modules/%s/check.gd" % part.id
+		if FileAccess.file_exists(f):
+			print("-- ", part.id)
+			ok(load(f).new().run(self) == true, part.id + ": its check broke off")
 	C.running = false
-	# the sea trial: every ready-made ship can get round the buoys with a simple helmsman
-	for p: ShipPlan in ShipPlan.presets():
-		var tr := SeaTrial.new()
-		tr.plan = p
-		tr.size = Vector2(1600, 900)
-		add_child(tr)
-		tr.set_process(false)
-		var n := 0
-		while tr._next < 4 and n < 40000:
-			n += 1
-			var want: float = (tr._buoys[tr._next] - tr.pos).angle()
-			var wd := tr.wind.angle() + PI
-			if absf(angle_difference(want, wd)) < deg_to_rad(72 if p.name != "Cutter" else 50): want = wd + deg_to_rad(74 if p.name != "Cutter" else 52) * (1.0 if int(n / 4200) % 2 == 0 else -1.0)
-			tr.rudder = clampf(angle_difference(tr.heading, want) * 2.5, -1.0, 1.0)
-			tr.step(1.0 / 15.0)
-			tr._race(1.0 / 15.0)
-		print("trial ", p.name, " ", SeaTrial._mmss(tr._clock), " buoys ", tr._next)
-		ok(tr._next == 4, "round the buoys: " + p.name)
-		tr.queue_free()
 	print("PASSED" if bad == 0 else "%d PROBLEMS" % bad)
 	get_tree().quit(bad)
+
+## Nothing outside a module may mention what is inside it, unless it says in needs() that it cannot live without it.
+func _boundaries() -> void:
+	var inside := {}                 # class or name -> module
+	var texts := {}                  # file -> its text
+	for m in Mods.all:
+		for f in DirAccess.get_files_at("res://modules/" + m.id):
+			if not f.ends_with(".gd"): continue
+			var path := "res://modules/%s/%s" % [m.id, f]
+			texts[path] = FileAccess.get_file_as_string(path)
+			var c := RegEx.create_from_string("(?m)^class_name (\\w+)").search(texts[path])
+			if c: inside[c.get_string(1)] = m.id
+	for d in ["core", "map", "ship", "ui"]:
+		for f in DirAccess.get_files_at("res://" + d):
+			if f.ends_with(".gd"): texts["res://%s/%s" % [d, f]] = FileAccess.get_file_as_string("res://%s/%s" % [d, f])
+	for path: String in texts:
+		var owner_ := path.get_slice("/", 3) if path.begins_with("res://modules/") else ""
+		if path.ends_with("check.gd"): continue
+		var may := [owner_]
+		if owner_ != "": may += Mods.of(owner_).needs()
+		for n in may.duplicate():
+			if n != "": may += Mods.of(n).needs()
+		for line: String in texts[path].split("\n"):
+			if line.strip_edges().begins_with("#"): continue
+			var code := RegEx.create_from_string("\"[^\"]*\"").sub(line, "", true)
+			for c: String in inside:
+				if inside[c] not in may and RegEx.create_from_string("\\b%s\\b" % c).search(code): ok(false, "%s mentions %s, which belongs to %s" % [path, c, inside[c]])
+			for r in RegEx.create_from_string("Mods\\.of\\(\"(\\w+)\"\\)").search_all(line):
+				if r.get_string(1) not in may and not texts[path].contains("Mods.has(\"%s\")" % r.get_string(1)): ok(false, "%s reaches into %s" % [path, r.get_string(1)])

@@ -1,0 +1,94 @@
+{
+	"title": "A strange sail",
+	"where": "sea",
+	"weight": 1,
+	"style": "cards",
+	"if": [
+		"day 20"
+	],
+	"scenes": {
+		"start": {
+			"text": "A brig has kept the same distance behind you since noon. At sunset she hoists an imperial ensign, seventy years out of date.",
+			"options": [
+				{
+					"say": "Hail her captain",
+					"chance": 64,
+					"well": {
+						"text": "They are traders, and lonelier than they are dangerous. You exchange goods and news.",
+						"gold": 70,
+						"food": 8
+					},
+					"badly": {
+						"text": "The answer is polite, and comes with her gunports open.",
+						"go": "demand"
+					}
+				},
+				{
+					"say": "Put out the lamps and alter course",
+					"chance": 76,
+					"well": {
+						"text": "By morning the horizon is empty."
+					},
+					"badly": {
+						"text": "She guesses the turn, and at first light she is closer.",
+						"days": 1,
+						"go": "demand"
+					}
+				},
+				{
+					"say": "Turn and run out the guns",
+					"well": {
+						"text": "The ensign does not come down. Very well.",
+						"go": "demand"
+					}
+				}
+			]
+		},
+		"demand": {
+			"title": "In the name of the empire",
+			"text": "She is the Regency, her captain calls across, and you are in imperial waters without a licence. Sixty crowns will buy one. He sounds as if he believes it.",
+			"options": [
+				{
+					"say": "Buy the licence",
+					"if": [
+						"gold 60"
+					],
+					"well": {
+						"text": "It is a real form, filled in with real care, and signed for an emperor who died before your mother was born.",
+						"gold": -60,
+						"flag": "licence"
+					}
+				},
+				{
+					"say": "Tell him that the empire is dead",
+					"chance": 42,
+					"well": {
+						"text": "Nobody on her deck moves. Then, slowly, the ensign comes down. They had heard nothing for eleven years. Two of them ask to come home with you.",
+						"crew": 2
+					},
+					"badly": {
+						"text": "He has shot men for less, he says, and turns his broadside to you.",
+						"fight": {
+							"ship": 1,
+							"skill": 3,
+							"kind": "heir",
+							"name": "The Regency"
+						}
+					}
+				},
+				{
+					"say": "Fight him",
+					"well": {
+						"text": "The drum beats on both ships at once.",
+						"fight": {
+							"ship": 1,
+							"skill": 3,
+							"kind": "heir",
+							"name": "The Regency"
+						}
+					}
+				}
+			]
+		}
+	}
+}

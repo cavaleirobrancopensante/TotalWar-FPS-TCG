@@ -188,14 +188,15 @@ One step at a time, each published when it is done. Single-player.
 1. **Shipyard.** *Done in 0.2.*
 2. **Reasons to sail:** trade, work, rumours. *Done in 0.2.*
 3. **Sea battles with cards:** the deck comes from the ship's rooms and officers. *Done in 0.3.*
-4. **The captain:** life story, skills, virtues and vices, opinions.
-5. **A living world:** swarms spread, machines wake, heirs trade and make war.
-6. **Going ashore:** first person, outposts, waves.
-7. **Settlements.**
-8. **Field battles.**
-9. **Steam, caves and land-ships.**
+4. **Everything in modules,** and stories that branch. *Done in 0.4.*
+5. **The captain:** life story, skills, virtues and vices, opinions.
+6. **A living world:** swarms spread, machines wake, heirs trade and make war.
+7. **Going ashore:** first person, outposts, waves.
+8. **Settlements.**
+9. **Field battles.**
+10. **Steam, caves and land-ships.**
 
-After step 3 there is a complete small game. Let friends play it before starting step 6.
+After step 3 there is a complete small game. Let friends play it before starting step 7.
 
 ## 15. Main risks
 
@@ -210,4 +211,4 @@ After step 3 there is a complete small game. Let friends play it before starting
 3. Are card negotiations wanted in the first version, or only sea duels?
 4. Are the twelve starting nations in 0.1 the right ones? (Ireland, Portugal, Venice, Iceland, Denmark, Malta, Bahia, Newfoundland, Zanzibar, Cochin, Manila, Nagasaki)
 5. What happened to the Brood and the Clockwork over the last 100 years?
-6. The game's real name. *The Lost Charts* is only a placeholder; it is set in `scripts/campaign.gd` and `project.godot`.
+6. The game's real name. *The Lost Charts* is only a placeholder; it is set in `core/campaign.gd` and `project.godot`.
